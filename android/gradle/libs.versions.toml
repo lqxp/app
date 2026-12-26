@@ -1,0 +1,40 @@
+[versions]
+agp = "9.5.0"
+kotlin = "2.4.21"
+# Material 3 Expressive components ship in 1.5.0; BOM 2026.09.00 still
+# pins 1.4.0, so the version is set here.
+material3 = "1.5.0-beta02"
+composeBom = "2026.09.00"
+# Compose Multiplatform for the shared UI module; its material3 1.13.0-beta01
+# resolves to androidx material3 1.5.0-beta01 on Android (raised to the
+# beta02 above by the app), the line with the Expressive components.
+composeMultiplatform = "1.13.0-beta01"
+lifecycle = "2.11.0"
+activityCompose = "1.13.0"
+jna = "5.19.1"
+# The generated bindings turn async Rust calls into suspend functions.
+coroutines = "1.10.2"
+junit = "4.13.2"
+
+[libraries]
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-ui = { module = "androidx.compose.ui:ui" }
+compose-material3 = { module = "androidx.compose.material3:material3", version.ref = "material3" }
+activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+cmp-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "composeMultiplatform" }
+cmp-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
+cmp-backhandler = { module = "org.jetbrains.compose.ui:ui-backhandler", version.ref = "composeMultiplatform" }
+cmp-ui-test = { module = "org.jetbrains.compose.ui:ui-test-junit4", version.ref = "composeMultiplatform" }
+lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
+coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+# Test only: reads the codes back as a camera would.
+zxing = { module = "com.google.zxing:core", version = "3.5.3" }
+junit = { module = "junit:junit", version.ref = "junit" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "composeMultiplatform" }

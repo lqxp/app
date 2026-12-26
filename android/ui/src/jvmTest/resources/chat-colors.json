@@ -1,0 +1,520 @@
+{
+ "names": {
+  "Clearnet": "#653e00",
+  "LAN à Brest": "#733510",
+  "ips": "#763037",
+  "kisakay": "#733510",
+  "iHorizon": "#255023",
+  "101": "#255023",
+  "Yann Le Bihan": "#733510",
+  "Чайка": "#00504b",
+  "🦊 Fox": "#0b497c",
+  "": "#653e00"
+ },
+ "comment": "32 x 32 pixels as runs [colour or null (transparent), count] -> picked colour, sheet, quiet ink, hollow. Made by gen.py; web and app read the same file.",
+ "avatars": {
+  "amber": "#653e00",
+  "blue": "#0b497c",
+  "green": "#255023",
+  "olive": "#4e4807",
+  "rose": "#763037",
+  "slate": "#3b4950",
+  "teal": "#00504b",
+  "copper": "#733510"
+ },
+ "avatarRule": "hash = hash * 31 + code point, 32 bits unsigned, over the name; index hash % 8 in the order of avatars; initials white in both themes, the colour goes through the sheet steps like a picture's",
+ "colors": [
+  {
+   "name": "one red",
+   "pixels": [
+    [
+     "#c4402f",
+     1024
+    ]
+   ],
+   "picked": "#c4402f",
+   "dark": {
+    "sheet": "#853024",
+    "quiet": "#e9dad8",
+    "hollow": "#62241b"
+   },
+   "light": {
+    "sheet": "#ffc4b9",
+    "quiet": "#423330",
+    "hollow": "#ffe4e0"
+   }
+  },
+  {
+   "name": "grey picture",
+   "pixels": [
+    [
+     "#202020",
+     300
+    ],
+    [
+     "#808080",
+     424
+    ],
+    [
+     "#f4f4f4",
+     300
+    ]
+   ],
+   "picked": "#818181",
+   "dark": {
+    "sheet": "#505050",
+    "quiet": "#e0e0e0",
+    "hollow": "#3b3b3b"
+   },
+   "light": {
+    "sheet": "#d4d4d4",
+    "quiet": "#373737",
+    "hollow": "#ececec"
+   }
+  },
+  {
+   "name": "violet goes blue",
+   "pixels": [
+    [
+     "#5a3fc0",
+     1024
+    ]
+   ],
+   "picked": "#5a3fc0",
+   "dark": {
+    "sheet": "#184f90",
+    "quiet": "#d5dfeb",
+    "hollow": "#123a6b"
+   },
+   "light": {
+    "sheet": "#b6d7ff",
+    "quiet": "#2f3842",
+    "hollow": "#deedff"
+   }
+  },
+  {
+   "name": "magenta goes red",
+   "pixels": [
+    [
+     "#c030a0",
+     1024
+    ]
+   ],
+   "picked": "#c030a0",
+   "dark": {
+    "sheet": "#852d3a",
+    "quiet": "#e9d9dc",
+    "hollow": "#62212b"
+   },
+   "light": {
+    "sheet": "#ffc2c5",
+    "quiet": "#423233",
+    "hollow": "#ffe4e5"
+   }
+  },
+  {
+   "name": "colour under 6 % is left out",
+   "pixels": [
+    [
+     "#e03020",
+     61
+    ],
+    [
+     "#707070",
+     963
+    ]
+   ],
+   "picked": "#786e6d",
+   "dark": {
+    "sheet": "#574d4c",
+    "quiet": "#e1dfdf",
+    "hollow": "#403938"
+   },
+   "light": {
+    "sheet": "#dcd1d0",
+    "quiet": "#393636",
+    "hollow": "#efeaea"
+   }
+  },
+  {
+   "name": "colour at 6 % wins",
+   "pixels": [
+    [
+     "#e03020",
+     62
+    ],
+    [
+     "#707070",
+     962
+    ]
+   ],
+   "picked": "#e03020",
+   "dark": {
+    "sheet": "#853025",
+    "quiet": "#e9dad8",
+    "hollow": "#62241b"
+   },
+   "light": {
+    "sheet": "#ffc4b9",
+    "quiet": "#423330",
+    "hollow": "#ffe4e0"
+   }
+  },
+  {
+   "name": "transparent is left out",
+   "pixels": [
+    [
+     null,
+     700
+    ],
+    [
+     "#1c71d8",
+     200
+    ],
+    [
+     "#ffffff",
+     124
+    ]
+   ],
+   "picked": "#1c71d8",
+   "dark": {
+    "sheet": "#1d4f90",
+    "quiet": "#d6dfeb",
+    "hollow": "#153a6b"
+   },
+   "light": {
+    "sheet": "#b7d7ff",
+    "quiet": "#303842",
+    "hollow": "#dfedff"
+   }
+  },
+  {
+   "name": "two hues, the stronger wins",
+   "pixels": [
+    [
+     "#2e6b4f",
+     500
+    ],
+    [
+     "#e08020",
+     400
+    ],
+    [
+     "#000000",
+     124
+    ]
+   ],
+   "picked": "#e08020",
+   "dark": {
+    "sheet": "#7e3b00",
+    "quiet": "#e8dcd1",
+    "hollow": "#5d2c00"
+   },
+   "light": {
+    "sheet": "#f8caa7",
+    "quiet": "#40352b",
+    "hollow": "#fce7d7"
+   }
+  },
+  {
+   "name": "white",
+   "pixels": [
+    [
+     "#ffffff",
+     1024
+    ]
+   ],
+   "picked": "#ffffff",
+   "dark": {
+    "sheet": "#505050",
+    "quiet": "#e0e0e0",
+    "hollow": "#3b3b3b"
+   },
+   "light": {
+    "sheet": "#d4d4d4",
+    "quiet": "#373737",
+    "hollow": "#ececec"
+   }
+  },
+  {
+   "name": "black",
+   "pixels": [
+    [
+     "#000000",
+     1024
+    ]
+   ],
+   "picked": "#000000",
+   "dark": {
+    "sheet": "#383838",
+    "quiet": "#dbdbdb",
+    "hollow": "#292929"
+   },
+   "light": {
+    "sheet": "#d4d4d4",
+    "quiet": "#373737",
+    "hollow": "#ececec"
+   }
+  },
+  {
+   "name": "avatar amber",
+   "pixels": [
+    [
+     "#653e00",
+     1024
+    ]
+   ],
+   "picked": "#653e00",
+   "dark": {
+    "sheet": "#653e00",
+    "quiet": "#e3dcd1",
+    "hollow": "#4b2e00"
+   },
+   "light": {
+    "sheet": "#f3cda3",
+    "quiet": "#3f352a",
+    "hollow": "#fae9d6"
+   }
+  },
+  {
+   "name": "avatar blue",
+   "pixels": [
+    [
+     "#0b497c",
+     1024
+    ]
+   ],
+   "picked": "#0b497c",
+   "dark": {
+    "sheet": "#0b497c",
+    "quiet": "#d3dee7",
+    "hollow": "#08365c"
+   },
+   "light": {
+    "sheet": "#b2d9ff",
+    "quiet": "#2e3842",
+    "hollow": "#dceeff"
+   }
+  },
+  {
+   "name": "avatar green",
+   "pixels": [
+    [
+     "#255023",
+     1024
+    ]
+   ],
+   "picked": "#255023",
+   "dark": {
+    "sheet": "#255023",
+    "quiet": "#d8e0d7",
+    "hollow": "#1b3b1a"
+   },
+   "light": {
+    "sheet": "#bae1b7",
+    "quiet": "#303b30",
+    "hollow": "#e0f2df"
+   }
+  },
+  {
+   "name": "avatar olive",
+   "pixels": [
+    [
+     "#4e4807",
+     1024
+    ]
+   ],
+   "picked": "#4e4807",
+   "dark": {
+    "sheet": "#4e4807",
+    "quiet": "#dfded2",
+    "hollow": "#3a3505"
+   },
+   "light": {
+    "sheet": "#dcd7a2",
+    "quiet": "#39382a",
+    "hollow": "#efedd5"
+   }
+  },
+  {
+   "name": "avatar rose",
+   "pixels": [
+    [
+     "#763037",
+     1024
+    ]
+   ],
+   "picked": "#763037",
+   "dark": {
+    "sheet": "#763037",
+    "quiet": "#e6dadb",
+    "hollow": "#572429"
+   },
+   "light": {
+    "sheet": "#ffc2c4",
+    "quiet": "#423233",
+    "hollow": "#ffe4e4"
+   }
+  },
+  {
+   "name": "avatar slate",
+   "pixels": [
+    [
+     "#3b4950",
+     1024
+    ]
+   ],
+   "picked": "#3b4950",
+   "dark": {
+    "sheet": "#3b4950",
+    "quiet": "#dcdee0",
+    "hollow": "#2c363b"
+   },
+   "light": {
+    "sheet": "#c7d7e0",
+    "quiet": "#34383a",
+    "hollow": "#e6edf1"
+   }
+  },
+  {
+   "name": "avatar teal",
+   "pixels": [
+    [
+     "#00504b",
+     1024
+    ]
+   ],
+   "picked": "#00504b",
+   "dark": {
+    "sheet": "#00504b",
+    "quiet": "#d1e0df",
+    "hollow": "#003b38"
+   },
+   "light": {
+    "sheet": "#a1e3dc",
+    "quiet": "#2a3b39",
+    "hollow": "#d5f2ef"
+   }
+  },
+  {
+   "name": "avatar copper",
+   "pixels": [
+    [
+     "#733510",
+     1024
+    ]
+   ],
+   "picked": "#733510",
+   "dark": {
+    "sheet": "#733510",
+    "quiet": "#e6dbd4",
+    "hollow": "#55270c"
+   },
+   "light": {
+    "sheet": "#fcc7ad",
+    "quiet": "#42342d",
+    "hollow": "#fee6da"
+   }
+  },
+  {
+   "name": "empty page qr",
+   "pixels": [
+    [
+     "#00695c",
+     1024
+    ]
+   ],
+   "picked": "#00695c",
+   "dark": {
+    "sheet": "#005e52",
+    "quiet": "#d1e2e0",
+    "hollow": "#00463d"
+   },
+   "light": {
+    "sheet": "#a1e4d6",
+    "quiet": "#2a3b38",
+    "hollow": "#d5f3ed"
+   }
+  },
+  {
+   "name": "empty page link",
+   "pixels": [
+    [
+     "#8a6417",
+     1024
+    ]
+   ],
+   "picked": "#8a6417",
+   "dark": {
+    "sheet": "#6c4800",
+    "quiet": "#e5ded1",
+    "hollow": "#503500"
+   },
+   "light": {
+    "sheet": "#edd0a0",
+    "quiet": "#3e362a",
+    "hollow": "#f7ead4"
+   }
+  },
+  {
+   "name": "empty page scan",
+   "pixels": [
+    [
+     "#c4402f",
+     1024
+    ]
+   ],
+   "picked": "#c4402f",
+   "dark": {
+    "sheet": "#853024",
+    "quiet": "#e9dad8",
+    "hollow": "#62241b"
+   },
+   "light": {
+    "sheet": "#ffc4b9",
+    "quiet": "#423330",
+    "hollow": "#ffe4e0"
+   }
+  },
+  {
+   "name": "empty page code",
+   "pixels": [
+    [
+     "#37474f",
+     1024
+    ]
+   ],
+   "picked": "#37474f",
+   "dark": {
+    "sheet": "#37474f",
+    "quiet": "#dbdedf",
+    "hollow": "#29353a"
+   },
+   "light": {
+    "sheet": "#c5d8e1",
+    "quiet": "#33383b",
+    "hollow": "#e5edf2"
+   }
+  },
+  {
+   "name": "empty page qxchat",
+   "pixels": [
+    [
+     "#1c71d8",
+     1024
+    ]
+   ],
+   "picked": "#1c71d8",
+   "dark": {
+    "sheet": "#1d4f90",
+    "quiet": "#d6dfeb",
+    "hollow": "#153a6b"
+   },
+   "light": {
+    "sheet": "#b7d7ff",
+    "quiet": "#303842",
+    "hollow": "#dfedff"
+   }
+  }
+ ]
+}

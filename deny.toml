@@ -1,0 +1,100 @@
+# cargo-deny policy of the apps' workspace (qxp-ffi with Tor, and the lqxp
+# crates it pulls in: qxp-core, qxp-wire, qxp-vectors), with the exceptions
+# these crates need, each with its reason. It started as a copy of the lqxp
+# policy; keep the shared exceptions in step with it.
+#
+#   cargo deny check advisories bans licenses sources
+#
+# Every exception below carries a written reason. Do not add blanket
+# ignores: fix the dependency (usually `cargo update -p <crate>`) instead.
+
+[graph]
+# The apps ship for Android and Linux desktop (no iOS). Restricting
+# the targets keeps Windows/WASI-only crates out of the license review.
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "aarch64-linux-android",
+    "x86_64-linux-android",
+]
+all-features = false
+# The apps ship qxp-ffi with Arti; its graph is reviewed with the rest.
+features = ["qxp-ffi/tor"]
+
+[advisories]
+version = 2
+db-urls = ["https://github.com/rustsec/advisory-db"]
+# A yanked crate is a published "do not use": treat it like an advisory.
+yanked = "deny"
+# Add an ignore only with the advisory id, the reason it does not apply,
+# and the date it must be re-checked.
+ignore = [
+    { id = "RUSTSEC-2023-0071", reason = "rsa used for public-key operations only; issuer private key is OpenSSL" },
+    { id = "RUSTSEC-2026-0387", reason = "crypto-bigint 0.5 only behind unused NIST/secp curves; 0.7 is patched" },
+    { id = "RUSTSEC-2024-0436", reason = "paste is a compile-time macro of Arti, unmaintained only" },
+    { id = "RUSTSEC-2026-0620", reason = "stable builds never select the affected AVX-512 backend; scripts/check-crypto-backend.sh rejects unsafe build flags" },
+    { id = "RUSTSEC-2026-0542", reason = "maintenance-only advisory from Arti, no vulnerability reported and no safe upgrade yet" },
+]
+
+[licenses]
+version = 2
+# Permissive licenses only. Each entry is used by at least one crate:
+# - MIT, Apache-2.0: the bulk of the ecosystem.
+# - BSD-3-Clause: subtle, matchit, encoding_rs.
+# - ISC: ring, rustls-webpki, untrusted.
+# - Unicode-3.0: ICU data tables (idna via url, unicode-ident).
+# - Zlib: foldhash.
+# - CDLA-Permissive-2.0: webpki-roots (Mozilla root store data).
+# - BSD-2-Clause: coarsetime (Arti, tor-proto).
+# - Unlicense: async_executors (Arti, tor-rtcompat); public-domain
+#   dedication without conditions.
+# - MPL-2.0: hpke-rs, hpke-rs-crypto, hpke-rs-rust-crypto (HPKE of OpenMLS).
+#   File-level copyleft: it only applies to those files, which are used
+#   unmodified from crates.io; MPL-2.0 is compatible with distributing the
+#   combined binaries under the AGPL-3.0 (MPL-2.0 §3.3), the source of the MPL files
+#   stays available upstream. Any modification of them must be published
+#   under MPL-2.0.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Zlib",
+    "CDLA-Permissive-2.0",
+    "BSD-2-Clause",
+    "Unlicense",
+    "MPL-2.0",
+    # Public-domain dedication: `bip39` and `bitcoin_hashes` (recovery
+    # words). No condition at all.
+    "CC0-1.0",
+]
+exceptions = [
+    { allow = ["AGPL-3.0-only"], crate = "qxp-core" },
+    { allow = ["AGPL-3.0-only"], crate = "qxp-ffi" },
+    { allow = ["AGPL-3.0-only"], crate = "qxp-richmath" },
+    { allow = ["AGPL-3.0-only"], crate = "qxp-wire" },
+]
+confidence-threshold = 0.93
+
+[bans]
+# Duplicate major versions come from upstream crates (RustCrypto 0.10/0.11
+# generations, windows-sys). They are reported, not fatal.
+multiple-versions = "warn"
+wildcards = "deny"
+highlight = "all"
+deny = [
+    # TLS is rustls-only (aws-lc-rs provider, for X25519MLKEM768); native-tls
+    # would bring a second, system-dependent TLS stack into the apps.
+    { crate = "native-tls", reason = "TLS must stay on rustls" },
+    # OpenSSL is linked only by the server, for the issuer's RSA private
+    # operation; the apps never need it.
+    { crate = "openssl", reason = "server-side only (qxp-planes issuer)" },
+    { crate = "openssl-sys", reason = "server-side only (qxp-planes issuer)" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

@@ -1,0 +1,58 @@
+# Cargo workspace of the apps: the UniFFI bindings of qxp-core.
+#
+# qxp-core, qxp-wire and qxp-vectors live in the server repository (lqxp).
+# For local work they come from a checkout next to this one
+# (../lqxp); release builds replace these paths with a git dependency
+# pinned to the lqxp commit the release was tested against, so a release
+# never builds from an unpinned tree.
+[workspace]
+members = ["crates/qxp-ffi", "crates/qxp-richmath"]
+# third_party holds patched copies of crates.io packages (see its README).
+exclude = ["third_party"]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+license = "AGPL-3.0-only"
+rust-version = "1.94"
+
+[workspace.dependencies]
+qxp-core = { version = "0.1.0", path = "../lqxp/crates/qxp-core" }
+qxp-wire = { version = "0.1.0", path = "../lqxp/crates/qxp-wire" }
+qxp-vectors = { version = "0.1.0", path = "../lqxp/crates/qxp-vectors" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+# Cryptographic dependencies (SLH-DSA, ML-KEM, RSA) are far too slow
+# unoptimized for the tests.
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+lto = true
+codegen-units = 1
+# Arithmetic overflow is a bug, also in release builds.
+overflow-checks = true
+# Symbols too: the .strtab lists local symbols (GCC_except_table*) numbered differently
+# per build, which made libqxp_ffi.so differ between two builds of one commit.
+strip = "symbols"
+
+# The apps' native library (cargo ndk --profile release-app): size first,
+# since every APK split carries a copy. Symbols go too; panics still unwind, which
+# UniFFI turns into a Kotlin exception instead of killing the app.
+[profile.release-app]
+inherits = "release"
+opt-level = "s"
+strip = "symbols"
+
+# Arti 0.49 accepts the fixed rusqlite 0.41 (RUSTSEC-2026-0459).
+# openmls_sqlite_storage is only in the lock through a weak OpenMLS feature;
+# its copy changes dependency bounds only (third_party/README.md).
+[patch.crates-io]
+openmls_sqlite_storage = { path = "third_party/openmls_sqlite_storage" }

@@ -1,0 +1,20 @@
+Animated emoji: Noto Emoji Animation, by Google
+https://googlefonts.github.io/noto-emoji-animation/
+
+Licensed under the Creative Commons Attribution 4.0 International licence
+(CC BY 4.0): https://creativecommons.org/licenses/by/4.0/legalcode
+
+Changes made by QxChat:
+- Web client: the Lottie files were re-serialised without whitespace,
+  grouped by emoji and skin tone, and compressed into one file
+  (assets/noto-animated-*.bin). The animations that need Lottie
+  expressions were left out; those emoji show as text.
+- Android and desktop apps: the animated WebP files were scaled to
+  96 x 96 pixels, reduced to 10 frames per second and re-encoded.
+The exact source files are listed with their SHA-256 in
+scripts/data/noto-emoji.sha256 of the client sources.
+
+Emoji names and search keywords: Unicode CLDR annotations 49
+(unicode-org/cldr-json), Unicode License v3, full text in unicode-cldr.txt.
+
+The material is provided as is, without warranties of any kind.

@@ -1,0 +1,32 @@
+{
+  "comment": "Shared vectors of the diagram subset (D-201a): the same file is in client src/features/richmath/ and in app android/ui/src/jvmTest/resources/richmath/. Each case: src, then either ok (the parsed graph) or refused (tooBig, unsupported, empty).",
+  "cases": [
+    { "src": "graph TD\nA-->B", "ok": { "dir": "TD", "nodes": [{ "id": "A", "label": "A", "shape": "rect" }, { "id": "B", "label": "B", "shape": "rect" }], "edges": [{ "from": "A", "to": "B", "label": "", "line": "solid", "arrow": true }] } },
+    { "src": "flowchart LR\n  start([x]) --> b", "refused": "unsupported" },
+    { "src": "flowchart LR\n  s[Start] -->|yes| d{Decide?}\n  d -.-> e((End))\n  d ==> f(Round)\n  e --- f", "ok": { "dir": "LR", "nodes": [{ "id": "s", "label": "Start", "shape": "rect" }, { "id": "d", "label": "Decide?", "shape": "diamond" }, { "id": "e", "label": "End", "shape": "circle" }, { "id": "f", "label": "Round", "shape": "round" }], "edges": [{ "from": "s", "to": "d", "label": "yes", "line": "solid", "arrow": true }, { "from": "d", "to": "e", "label": "", "line": "dotted", "arrow": true }, { "from": "d", "to": "f", "label": "", "line": "thick", "arrow": true }, { "from": "e", "to": "f", "label": "", "line": "solid", "arrow": false }] } },
+    { "src": "graph\nA --> B --> C; C -.- A", "ok": { "dir": "TD", "nodes": [{ "id": "A", "label": "A", "shape": "rect" }, { "id": "B", "label": "B", "shape": "rect" }, { "id": "C", "label": "C", "shape": "rect" }], "edges": [{ "from": "A", "to": "B", "label": "", "line": "solid", "arrow": true }, { "from": "B", "to": "C", "label": "", "line": "solid", "arrow": true }, { "from": "C", "to": "A", "label": "", "line": "dotted", "arrow": false }] } },
+    { "src": "%% a comment\ngraph BT\nA[\"quoted [label] here\"]\nA === B", "ok": { "dir": "BT", "nodes": [{ "id": "A", "label": "quoted [label] here", "shape": "rect" }, { "id": "B", "label": "B", "shape": "rect" }], "edges": [{ "from": "A", "to": "B", "label": "", "line": "thick", "arrow": false }] } },
+    { "src": "graph RL\nA[first]\nA[second]", "ok": { "dir": "RL", "nodes": [{ "id": "A", "label": "second", "shape": "rect" }], "edges": [] } },
+    { "src": "graph TD\nA[\"<img src=x onerror=alert(1)>\"] --> B[\"<script>alert(1)</script>\"]", "ok": { "dir": "TD", "nodes": [{ "id": "A", "label": "<img src=x onerror=alert(1)>", "shape": "rect" }, { "id": "B", "label": "<script>alert(1)</script>", "shape": "rect" }], "edges": [{ "from": "A", "to": "B", "label": "", "line": "solid", "arrow": true }] } },
+    { "src": "graph TD\nA[a(b)]", "refused": "unsupported" },
+    { "src": "graph TD\nA-->B\nclick A \"https://evil.example\"", "refused": "unsupported" },
+    { "src": "graph TD\nA-->B\nclick A callback", "refused": "unsupported" },
+    { "src": "graph TD\nA-->B\nclick A call alert()", "refused": "unsupported" },
+    { "src": "graph TD\nA-->B\nhref A \"javascript:alert(1)\"", "refused": "unsupported" },
+    { "src": "%%{init: {\"securityLevel\": \"loose\"}}%%\ngraph TD\nA-->B", "refused": "unsupported" },
+    { "src": "graph TD\nA-->B\nstyle A fill:url(https://evil.example)", "refused": "unsupported" },
+    { "src": "graph TD\nA-->B\nclassDef x fill:#f00", "refused": "unsupported" },
+    { "src": "graph TD\nA:::x-->B", "refused": "unsupported" },
+    { "src": "graph TD\nA & B --> C", "refused": "unsupported" },
+    { "src": "graph TD\nsubgraph one\nA-->B\nend", "refused": "unsupported" },
+    { "src": "graph TD\nA -- text --> B", "refused": "unsupported" },
+    { "src": "graph TD\nA[unclosed", "refused": "unsupported" },
+    { "src": "graph TD\nA-->", "refused": "unsupported" },
+    { "src": "sequenceDiagram\nA->>B: hi", "refused": "unsupported" },
+    { "src": "pie\n\"a\": 1", "refused": "unsupported" },
+    { "src": "graph XX\nA-->B", "refused": "unsupported" },
+    { "src": "", "refused": "empty" },
+    { "src": "%% only a comment\n\n", "refused": "empty" },
+    { "src": "graph TD", "refused": "empty" }
+  ]
+}

@@ -1,35 +1,32 @@
-node_modules/
-dist/
-serve.public/
 *.log
 .DS_Store
 out/
 .env
 .env.*
 !.env.example
-src-tauri/target/
-src-tauri/gen/android/.gradle/
-src-tauri/gen/android/build/
-src-tauri/gen/android/app/build/
-src-tauri/gen/android/local.properties
-src-tauri/gen/android/keystore.properties
-src-tauri/gen/apple/build/
 *.jks
 *.keystore
 *.jks.base64
-# Flatpak local staging (fetched/built by scripts/build-flatpak.sh)
-/flatpak/staging/
-/flatpak/build/
-/flatpak/.flatpak-builder/
-/flatpak/*.flatpak
-/flatpak/.last-build-failed
-.codex
-package-lock.json
-bun.lock
 
-# Accidental flatpak-builder state at repo root (local flow uses flatpak/.flatpak-builder)
-/.flatpak-builder/
 
-# Scratch crate validating the vendored rsRPC fork (sysinfo-free standalone
-# check); recreated on demand, never committed.
-/.rsrpc-check/
+# Cargo workspace of the apps (qxp-ffi)
+/target/
+
+# Local only (never committed): build output, test leftovers
+**/target/
+**/build/
+.gradle/
+**/.gradle/
+local.properties
+.kotlin/
+*.hprof
+captures/
+*.orig
+# Part of the vendored crates.io packages (third_party/README.md).
+!/third_party/*/Cargo.toml.orig
+*.rej
+*.bak
+/draft-*.txt
+/*.pdf
+# Vendored crates keep their own build/ modules (tor-circmgr src/build/).
+!third_party/**/build/

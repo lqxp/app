@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The core opens its own sockets (Tor, or the debug test transport) and
+     does not consult this file; it stops any platform HTTP stack from
+     sending clear text or trusting user-installed CAs. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

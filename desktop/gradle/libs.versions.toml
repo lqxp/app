@@ -1,0 +1,24 @@
+[versions]
+kotlin = "2.4.21"
+# Same Compose and Material 3 line as the Android app (androidx material3
+# 1.5.0-beta), which holds the Expressive components.
+compose = "1.13.0-beta01"
+material3 = "1.13.0-beta01"
+jna = "5.19.1"
+junit = "4.13.2"
+# Same as the Android catalog: the swing module must match kotlinx-coroutines-core.
+coroutines = "1.10.2"
+
+[libraries]
+compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose" }
+material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "material3" }
+jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
+ui-test = { module = "org.jetbrains.compose.ui:ui-test-junit4", version.ref = "compose" }
+# Dispatchers.Main on the desktop (collectAsStateWithLifecycle needs it).
+coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "coroutines" }
+junit = { module = "junit:junit", version.ref = "junit" }
+
+[plugins]
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+compose = { id = "org.jetbrains.compose", version.ref = "compose" }

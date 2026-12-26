@@ -1,0 +1,13 @@
+QxChat apps for Android and the desktop
+Copyright (C) 2026 QxChat
+Licensed under the GNU Affero General Public License, version 3 only
+(SPDX: AGPL-3.0-only). The full text is in LICENSE.
+
+Third-party material keeps its own licence:
+- third_party/: patched copies of crates.io packages, each under the licence
+  its Cargo.toml names;
+- android/ui/third-party and desktop/third-party: fonts, map and colour code;
+- the KaTeX fonts (android/ui/src/commonMain/composeResources/font/katex_*):
+  SIL Open Font License 1.1, android/ui/third-party/OFL-KaTeX.txt;
+- android/ui/src/commonMain/composeResources/files/emoji: see LICENSE-* there;
+- the Gradle wrapper (gradlew, gradlew.bat): Apache-2.0.
