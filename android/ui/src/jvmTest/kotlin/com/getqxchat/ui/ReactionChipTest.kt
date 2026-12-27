@@ -16,6 +16,8 @@ import com.getqxchat.ui.i18n.English
 import com.getqxchat.ui.screens.Reactions
 import com.getqxchat.ui.screens.Tags
 import com.getqxchat.ui.theme.QxTheme
+import androidx.compose.ui.test.SemanticsMatcher
+import com.getqxchat.ui.screens.EmojiPlaying
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -31,7 +33,10 @@ class ReactionChipTest {
                     QxTheme { Reactions(English, listOf(Reaction("\uD83C\uDF89", 1, mine = false)), {}, androidx.compose.ui.Modifier) }
                 }
             }
-            waitForIdle()
+            // The picture is read off the test's thread; until then a glyph stands in, measured wider than its square.
+            waitUntil("the emoji's picture at $text", 5_000) {
+                onAllNodes(SemanticsMatcher.keyIsDefined(EmojiPlaying), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+            }
             val chip = onNodeWithTag(Tags.Reaction).getBoundsInRoot()
             val emoji = onNodeWithText("\uD83C\uDF89", useUnmergedTree = true).getBoundsInRoot()
             assertEquals("at $text", 18.dp, emoji.width)
