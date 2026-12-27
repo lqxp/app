@@ -101,6 +101,7 @@ object Tags {
     const val GroupAboutLine = "group-subject-Group"
     fun groupSubject(k: GroupSubject) = "group-subject-${k.name}"
     fun inviteLink(id: String) = "invite-link-$id"
+    const val InvitePage = "invite-page"
     const val GroupAboutEdit = "group-about-edit"
     const val GroupAboutSheet = "group-about-sheet"
     const val GroupAboutField = "group-about-field"

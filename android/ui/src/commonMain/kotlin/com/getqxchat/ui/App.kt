@@ -137,8 +137,7 @@ import com.getqxchat.ui.state.Connection
 import com.getqxchat.ui.screens.pageSheet
 import com.getqxchat.ui.screens.ChatThemeSheet
 import com.getqxchat.ui.screens.CreateVaultScreen
-import com.getqxchat.ui.screens.InviteActions
-import com.getqxchat.ui.screens.InviteBottomSheet
+import com.getqxchat.ui.screens.InvitePage
 import com.getqxchat.ui.screens.KeyQuestionSheet
 import com.getqxchat.ui.screens.LocalLockScope
 import com.getqxchat.ui.screens.LockedScreen
@@ -317,6 +316,7 @@ private fun BoxWithConstraintsScope.ChatsIn(state: Phase.Chats, model: AppModel<
     val here by rememberUpdatedState(shown)
     val channelOpen by rememberUpdatedState(state.channel != null)
     fun navigate(to: Destination) {
+        if (state.invite != null) model.closeInvite()
         // The place already open: back to its top, or its first page.
         if (to == here) {
             if (to == Destination.Settings) section = null
@@ -545,10 +545,23 @@ private fun BoxWithConstraintsScope.ChatsIn(state: Phase.Chats, model: AppModel<
     val friend = if (shown == Destination.People) people.firstOrNull { it.id.raw == person } ?: people.firstOrNull().takeIf { !onePane } else null
     BackHandler(enabled = onePane && friend != null) { person = null }
     val peopleActions = PeopleActions(callActions.message, callActions.callBack, model::openInvite)
+    // "New chat" and "add a contact" (U8): on a phone the page, on a computer the whole window beside the rail, as when nobody is there yet.
+    BackHandler(enabled = state.invite != null) { model.closeInvite() }
+    val inviting: (@Composable (Modifier) -> Unit)? = state.invite?.let {
+        { modifier ->
+            InvitePage(
+                state, model.pileActions, model::closeInvite,
+                newGroup = { model.closeInvite(); model.openNewGroup(NewGroupMode.Create) },
+                joinGroup = { model.closeInvite(); model.openNewGroup(NewGroupMode.Join) },
+                compact = compactWindow, modifier = modifier,
+            )
+        }
+    }
     val detail: (@Composable (Modifier, WidthClass) -> Unit)? = when {
         verifyPage != null -> { modifier, _ -> verifyPage(modifier) }
         // In the chat's place: it becomes the group's.
         newGroup != null -> { modifier, _ -> NewGroupPage(newGroup, NewGroupActions(model::createGroup, model::joinGroup, model::closeNewGroup, model::previewGroupLink), modifier) }
+        inviting != null -> if (onePane) ({ modifier, _ -> inviting(modifier) }) else null
         searchCovers -> { modifier, _ -> searchPage(modifier) }
         keptPage != null && onePane -> { modifier, _ -> keptPage(modifier) }
         groupPage != null -> if (onePane) ({ modifier, _ -> groupPage(modifier) }) else null
@@ -650,7 +663,7 @@ private fun BoxWithConstraintsScope.ChatsIn(state: Phase.Chats, model: AppModel<
         list = { place, width -> Column(place) {
             val modifier = Modifier.weight(1f)
             val compact = width == WidthClass.Compact
-            when (shown) {
+            if (inviting != null && !onePane) inviting(modifier) else when (shown) {
                 Destination.Chats -> if (groupPage != null && newGroup == null && verifyPage == null && !onePane) groupPage(modifier) else if (finding != null && !onePane) searchPage(modifier) else if (keptPage != null && !onePane) keptPage(modifier) else ChatList(state, chats, modifier, compact, again, if (verified != null) colours + (verified.id to VERIFIED_GREEN) else colours, beside = !onePane)
                 Destination.Channels -> ChannelsPane(state.hasChannel, model::openChannel, modifier)
                 Destination.Calls -> CallHistoryPane(calls, callPeople, callActions, modifier, callsAt, compact, callShown) { called = it.id.raw to it.contact.raw }
@@ -671,8 +684,8 @@ private fun BoxWithConstraintsScope.ChatsIn(state: Phase.Chats, model: AppModel<
         openMe = { navigate(Destination.Settings) },
         unread = remember(state.previews) { unreadTotal(state) },
         ground = if (nobody) pileGround(state.hasChannel) else Color.Unspecified,
-        page = if (verifyPage != null) (if (onePane && safety != null && !safety.mismatch && !safety.changedAgain) Color.Unspecified else (verifyOn ?: matchedSheet()).colour) else if (newGroup != null) newGroupSheet(newGroup.problem != null).colour else if ((groupPage != null || keptPage != null && onePane) && !searchCovers) Color.Unspecified else if (searchCovers) search?.contact?.let(searchChats::of)?.let { pageSheet(it, state.pictures[it.id], colours[it.id]).colour } ?: Color.Unspecified else if (shown == Destination.Chats && open != null && profile == null) pageSheet(open.contact, state.pictures[open.contact.id], colours[open.contact.id]).colour else if (callShown != null && profile == null) callSheet(callShown, callPeople).colour else if (friend != null && profile == null) pageSheet(friend, state.pictures[friend.id], colours[friend.id]).colour else Color.Unspecified,
-        whole = (groupPage != null && newGroup == null || nobody || callsOpen && calls.isEmpty() || shown == Destination.People && people.isEmpty()) && detail == null,
+        page = if (verifyPage != null) (if (onePane && safety != null && !safety.mismatch && !safety.changedAgain) Color.Unspecified else (verifyOn ?: matchedSheet()).colour) else if (newGroup != null) newGroupSheet(newGroup.problem != null).colour else if (inviting != null) pileGround(false) else if ((groupPage != null || keptPage != null && onePane) && !searchCovers) Color.Unspecified else if (searchCovers) search?.contact?.let(searchChats::of)?.let { pageSheet(it, state.pictures[it.id], colours[it.id]).colour } ?: Color.Unspecified else if (shown == Destination.Chats && open != null && profile == null) pageSheet(open.contact, state.pictures[open.contact.id], colours[open.contact.id]).colour else if (callShown != null && profile == null) callSheet(callShown, callPeople).colour else if (friend != null && profile == null) pageSheet(friend, state.pictures[friend.id], colours[friend.id]).colour else Color.Unspecified,
+        whole = (groupPage != null && newGroup == null || nobody || callsOpen && calls.isEmpty() || shown == Destination.People && people.isEmpty() || inviting != null && !onePane) && detail == null,
         bare = shown == Destination.Settings && profile == null,
         modifier = if (callCovers) Modifier.clearAndSetSemantics {} else Modifier,
     ) } }
@@ -686,16 +699,6 @@ private fun BoxWithConstraintsScope.ChatsIn(state: Phase.Chats, model: AppModel<
         }
     }
     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(SpaceTokens.Large))
-    state.invite?.let {
-        InviteBottomSheet(
-            it,
-            InviteActions(
-                model::createInviteCode, model::joinWithCode, model::closeInvite,
-                newGroup = { model.closeInvite(); model.openNewGroup(NewGroupMode.Create) },
-                joinGroup = { model.closeInvite(); model.openNewGroup(NewGroupMode.Join) },
-            ),
-        )
-    }
     state.sharedMedia?.takeIf { it.contact == open?.contact?.id }?.let { sheet ->
         val members = open?.members.orEmpty()
         SharedMediaBottomSheet(

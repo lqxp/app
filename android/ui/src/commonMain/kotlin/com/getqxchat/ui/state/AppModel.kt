@@ -813,7 +813,7 @@ class AppModel<O>(
         if (flagsOf(id).markedUnread) setChatFlags(id) { it.copy(markedUnread = false) }
         // The group info and the shared media are those of the chat being left.
         if (chats.open?.contact?.id != id) chats { it.copy(group = null, sharedMedia = null) }
-        chats { it.copy(open = Conversation(contact, emptyList(), withheld(it, id), sending = false, unreadAtOpen = it.previews[id]?.unread ?: 0, loading = true), previews = it.previews[id]?.let { p -> it.previews + (id to p.copy(unread = 0)) } ?: it.previews) }
+        chats { it.copy(invite = null, open = Conversation(contact, emptyList(), withheld(it, id), sending = false, unreadAtOpen = it.previews[id]?.unread ?: 0, loading = true), previews = it.previews[id]?.let { p -> it.previews + (id to p.copy(unread = 0)) } ?: it.previews) }
         viewModelScope.launch { attempt { reloadOpen() } }
     }
 
@@ -2470,13 +2470,14 @@ class AppModel<O>(
     // kept for this run only; `current_invite()` in the core would give the same link after a restart.
     private var inviteLink: String? = null
     private var inviteMadeAt = 0L
+    private var inviteMadeWith = 0
 
     /** What the empty chat list asks for; failures go back to it. What adds somebody ends even if the list leaves the screen. */
     val pileActions = com.getqxchat.ui.screens.PileActions(
         link = {
             if (!::core.isInitialized) throw CoreFailure.Network
             inviteLink?.takeIf { nowMs() - inviteMadeAt < INVITE_LIFE_MS } ?: kept {
-                core.createInvite().also { inviteLink = it; inviteMadeAt = nowMs(); save() }
+                core.createInvite().also { inviteLink = it; inviteMadeAt = nowMs(); inviteMadeWith = (_state.value as? Phase.Chats)?.contacts?.size ?: 0; save() }
             }
         },
         qr = { core.qrMatrix(it) },
@@ -2484,7 +2485,7 @@ class AppModel<O>(
         useCode = { code -> kept { added(core.acceptInviteCode(code)) } },
         useLink = { link ->
             // A group's link is asked for in its own sheet: its answer can take days.
-            if ("group=" in link) { openNewGroup(NewGroupMode.Join); joinGroup(link) } else kept { added(core.acceptInvite(link)) }
+            if ("group=" in link) { closeInvite(); openNewGroup(NewGroupMode.Join); joinGroup(link) } else kept { added(core.acceptInvite(link)) }
         },
     )
 
@@ -2519,8 +2520,8 @@ class AppModel<O>(
         val changed = groupsChanged.toSet().also { groupsChanged.clear() }
         changed.forEach(groupImages::remove)
         val contacts = withImages(conversations())
-        // An invitation is used once: the next empty list makes another.
-        if (contacts.isNotEmpty()) inviteLink = null
+        // An invitation is used once: somebody new may be who used it, so the next page makes another.
+        if (contacts.size > inviteMadeWith) inviteLink = null
         val pictures = picturesOf(contacts)
         memberNames.clear()
         // reads every chat's messages at each sync; a core summary

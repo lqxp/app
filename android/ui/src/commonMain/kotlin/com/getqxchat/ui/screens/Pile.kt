@@ -167,16 +167,6 @@ internal fun Pile(state: Phase.Chats, actions: ChatsActions, modifier: Modifier,
     val pile = remember(actions.pile) { PileState(actions.pile) { clipboard.setText(AnnotatedString(it)) } }
     // Back on the network, it asks again at once.
     LaunchedEffect(pile, state.connection) { pile.load() }
-    var openName by rememberSaveable { mutableStateOf(PileSheet.Mine.name) }
-    val open = PileSheet.valueOf(openName)
-    val tap: (PileSheet) -> Unit = {
-        when {
-            !it.opens -> actions.openAnnouncements()
-            it == open -> openName = PileSheet.Mine.name
-            else -> openName = it.name
-        }
-    }
-    val sheets = sheetsOf(state.hasChannel)
     val typing by keyboardOpen()
     BoxWithConstraints(modifier) {
         val short = typing && maxHeight < 420.dp
@@ -190,22 +180,68 @@ internal fun Pile(state: Phase.Chats, actions: ChatsActions, modifier: Modifier,
             }
             if (hasNotices(state)) Notices(state, actions)
             if (!short) Spacer(Modifier.height(if (compact) 11.dp else 8.dp))
-            BoxWithConstraints(
-                Modifier.fillMaxWidth().weight(1f)
-                    .then(if (compact) Modifier else Modifier.padding(end = PageMargin, bottom = PageMargin).clip(RoundedCornerShape(PageCorner))),
-            ) {
-                val measurer = rememberTextMeasurer()
-                val word = familyType(21, 700)
-                val density = LocalDensity.current
-                val names = sheets.map { headingOf(it, false, true) }
-                val closed = remember(names, density) {
-                    val widest = names.maxOf { n -> n.split(' ').maxOf { measurer.measure(it, word).size.width } }
-                    maxOf(168.dp, with(density) { widest.toDp() } + 44.dp)
-                }
-                if (!compact && maxWidth - closed * (sheets.size - 1) >= 440.dp) Beside(sheets, open, tap, pile, maxWidth, closed)
-                else Stacked(sheets, open, tap, pile, if (compact) Dp.Unspecified else 560.dp)
-            }
+            Ways(pile, state.hasChannel, actions.openAnnouncements, compact, Modifier.weight(1f))
         }
+    }
+}
+
+/**
+ * The same ways once there are friends (U8), for "new chat" and "add a contact": the bands of the empty page,
+ * under a head with what a group needs.
+ */
+@Composable
+internal fun InvitePage(
+    state: Phase.Chats, actions: PileActions, close: () -> Unit, newGroup: () -> Unit, joinGroup: () -> Unit, compact: Boolean, modifier: Modifier = Modifier,
+) {
+    val s = LocalStrings.current
+    val clipboard = LocalClipboardManager.current
+    val pile = remember(actions) { PileState(actions) { clipboard.setText(AnnotatedString(it)) } }
+    LaunchedEffect(pile, state.connection) { pile.load() }
+    val c = newGroupSheet(false)
+    val typing by keyboardOpen()
+    BoxWithConstraints(modifier) {
+        val short = typing && maxHeight < 560.dp
+        // On a phone the buttons lie on the page's ground; the last band's colour is only for the bar under it.
+        Column(Modifier.fillMaxSize().then(if (compact) Modifier.background(MaterialTheme.colorScheme.surface) else Modifier).testTag(Tags.InvitePage)) {
+            if (!short) {
+                PageHead(s.inviteTitle, c, close)
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.weight(1f)) { SheetButton(s.groups.newGroup, c, full = false, modifier = Modifier.testTag(Tags.NewGroup), onClick = newGroup) }
+                    Box(Modifier.weight(1f)) { SheetButton(s.groups.joinGroup, c, full = false, onClick = joinGroup) }
+                }
+            }
+            Ways(pile, hasChannel = false, openChannel = {}, compact = compact, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+/** The bands: stacked on a phone, side by side where a computer has the room. */
+@Composable
+private fun Ways(pile: PileState, hasChannel: Boolean, openChannel: () -> Unit, compact: Boolean, modifier: Modifier) {
+    var openName by rememberSaveable { mutableStateOf(PileSheet.Mine.name) }
+    val open = PileSheet.valueOf(openName)
+    val tap: (PileSheet) -> Unit = {
+        when {
+            !it.opens -> openChannel()
+            it == open -> openName = PileSheet.Mine.name
+            else -> openName = it.name
+        }
+    }
+    val sheets = sheetsOf(hasChannel)
+    BoxWithConstraints(
+        modifier.fillMaxWidth()
+            .then(if (compact) Modifier else Modifier.padding(end = PageMargin, bottom = PageMargin).clip(RoundedCornerShape(PageCorner))),
+    ) {
+        val measurer = rememberTextMeasurer()
+        val word = familyType(21, 700)
+        val density = LocalDensity.current
+        val names = sheets.map { headingOf(it, false, true) }
+        val closed = remember(names, density) {
+            val widest = names.maxOf { n -> n.split(' ').maxOf { measurer.measure(it, word).size.width } }
+            maxOf(168.dp, with(density) { widest.toDp() } + 44.dp)
+        }
+        if (!compact && maxWidth - closed * (sheets.size - 1) >= 440.dp) Beside(sheets, open, tap, pile, maxWidth, closed)
+        else Stacked(sheets, open, tap, pile, if (compact) Dp.Unspecified else 560.dp)
     }
 }
 
@@ -589,18 +625,19 @@ private fun ShortCode(c: Sheet, pile: PileState, modifier: Modifier) {
             delay(1_000)
         } while (left > 0)
     }
-    fun run(work: suspend () -> Unit) {
+    fun run(link: Boolean = false, work: suspend () -> Unit) {
         if (busy) return
         scope.launch {
             busy = true
             wrong = try { work(); null } catch (f: CoreFailure) {
-                if (f == CoreFailure.NotFound || f == CoreFailure.Invalid) s.pile.wrongCode else s.problem(problemOf(f))
+                if (link && f == CoreFailure.Invalid) s.pile.notALink else if (f == CoreFailure.NotFound || f == CoreFailure.Invalid) s.pile.wrongCode else s.problem(problemOf(f))
             }
             busy = false
         }
     }
     val make = { run { mine = pile.actions.newCode() } }
-    val use = { if (text.isNotBlank()) run { pile.actions.useCode(text.trim()) } }
+    val linked = isLink(text)
+    val use = { if (text.isNotBlank()) run(isLink(text)) { if (isLink(text)) pile.actions.useLink(text.trim()) else pile.actions.useCode(text.trim()) } }
     InSight(modifier, wrong) {
         mine?.let { code ->
             if (text.isNotEmpty()) return@let
@@ -615,17 +652,20 @@ private fun ShortCode(c: Sheet, pile: PileState, modifier: Modifier) {
                 Spacer(Modifier.height(22.dp))
             }
         }
-        SheetField(text, { text = it.uppercase(); wrong = null }, s.pile.typeCode, Tags.CodeField, c, null, KeyboardType.Ascii, if (text.isEmpty()) 17 else 30, wrong, use)
+        SheetField(text, { text = if (isLink(it)) it else it.uppercase(); wrong = null }, s.pile.typeCode, Tags.CodeField, c, null, KeyboardType.Ascii, if (text.isEmpty() || linked) 17 else 30, wrong, use)
         wrong?.let { Wrong(it) }
         if (text.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
-            SheetButton(if (busy) s.pile.checkingCode else s.pile.useCode, c, enabled = !busy, modifier = Modifier.testTag(Tags.Submit), onClick = use)
+            SheetButton(if (linked) s.ui.addContact else if (busy) s.pile.checkingCode else s.pile.useCode, c, enabled = !busy, modifier = Modifier.testTag(Tags.Submit), onClick = use)
         } else if (mine == null) {
             Spacer(Modifier.height(10.dp))
             SheetButton(s.pile.newShortCode, c, enabled = !busy, modifier = Modifier.testTag(Tags.NewCode), onClick = make)
         }
     }
 }
+
+/** A code is letters, digits and dashes: anything with these is a link. */
+private fun isLink(text: String) = text.any { it == '/' || it == '#' || it == '=' }
 
 /** [text] at [size], or as large as a narrow phone allows: a code is never cut. */
 @Composable

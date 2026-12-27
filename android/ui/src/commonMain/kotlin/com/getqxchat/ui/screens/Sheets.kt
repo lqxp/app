@@ -82,56 +82,6 @@ import kotlinx.coroutines.delay
  */
 private const val DIGITS_PER_GROUP = 5
 private const val GROUPS_PER_LINE = 3
-private const val TICK_MS = 1_000L
-
-class InviteActions(
-    val create: () -> Unit,
-    val join: (String) -> Unit,
-    val close: () -> Unit,
-    val newGroup: (() -> Unit)? = null,
-    val joinGroup: (() -> Unit)? = null,
-)
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun InviteBottomSheet(state: InviteSheet, actions: InviteActions, now: () -> Long = { Clock.System.now().toEpochMilliseconds() }) {
-    val s = LocalStrings.current
-    val busy = state.work != Work.Idle
-    var code by rememberSaveable { mutableStateOf("") }
-    QxSheet(actions.close) {
-        Column(
-            Modifier.fillMaxWidth().imePadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = SpaceTokens.XLarge, vertical = SpaceTokens.Small),
-            verticalArrangement = Arrangement.spacedBy(SpaceTokens.Large),
-        ) {
-            val c = sheetHere()
-            Text(s.inviteTitle, Modifier.semantics { heading() }, color = c.ink, style = familyType(24, 700, 1.2f))
-            Text(s.shareTitle, Modifier.semantics { heading() }, color = c.ink, style = familyType(18, 700, 1.25f))
-            Text(s.shareBody, color = c.ink, style = familyType(16, 550, 1.4f))
-            val issued = state.code
-            if (issued == null) {
-                SheetButton(s.getCode, c, full = false, enabled = !busy, onClick = actions.create)
-            } else {
-                var clock by remember { mutableLongStateOf(now()) }
-                LaunchedEffect(issued) {
-                    while (clock < issued.expiresAtMs) {
-                        delay(TICK_MS)
-                        clock = now()
-                    }
-                }
-                val left = ((issued.expiresAtMs - clock).coerceAtLeast(0) / 1000).toInt()
-                Text(issued.code, Modifier.testTag(Tags.InviteCode), color = c.ink, style = familyType(36, 700, 1.2f).tabular())
-                Text(if (left > 0) s.codeExpires(left / 60, left % 60) else s.codeExpired, color = c.quiet, style = familyType(15, 631, 1.3f))
-            }
-            Text(s.joinTitle, Modifier.padding(top = SpaceTokens.Small).semantics { heading() }, color = c.ink, style = familyType(18, 700, 1.25f))
-            SheetField(code, { if (!busy) code = it.uppercase() }, s.fieldCode, Tags.CodeField, c, keyboard = KeyboardType.Ascii, size = 20) { if (!busy) actions.join(code) }
-            state.problem?.let { ProblemText(s.problem(it)) }
-            if (busy) LoadingIndicator()
-            SheetButton(s.join, c, enabled = !busy, modifier = Modifier.testTag(Tags.Submit)) { actions.join(code) }
-            actions.newGroup?.let { SheetButton(s.groups.newGroup, c, full = false, modifier = Modifier.testTag(Tags.NewGroup), onClick = it) }
-            actions.joinGroup?.let { SheetButton(s.groups.joinGroup, c, full = false, onClick = it) }
-        }
-    }
-}
 
 /**
  * Every code the app shows: near black on a light tint of [colour] in both themes, since many

@@ -1,5 +1,6 @@
 package com.getqxchat.ui
 
+import kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsSelected
@@ -480,6 +481,7 @@ class AppModelVaultTest {
         override suspend fun signedIn() = true
         override suspend fun recoveryRequired() = false
         override suspend fun contacts() = listOfNotNull(bob)
+        override suspend fun messages(contact: ContactId) = emptyList<com.getqxchat.ui.core.Message>()
         override suspend fun createInvite() = "https://qxchat.example/#/join?invite=${++links}"
         override suspend fun acceptInvite(link: String): ContactId {
             if ("invite=" !in link) throw CoreFailure.Invalid
@@ -503,6 +505,17 @@ class AppModelVaultTest {
         model.pileActions.useLink("https://qxchat.example/#/join?invite=x")
         requireNotNull(withTimeoutOrNull(10.seconds) { model.state.first { it is Phase.Chats && it.open?.contact?.id == ContactId("b") } }) { "the chat opens" }
         assertEquals(listOf("Bob"), (model.state.value as Phase.Chats).contacts.map { it.displayName })
+        // With a friend the page is opened again and again (U8): it keeps its link from one read to the next.
+        model.readAgain()
+        val second = model.pileActions.link()
+        model.readAgain()
+        assertEquals(second, model.pileActions.link())
+    }
+
+    /** What a sync that brought something does. */
+    private suspend fun AppModel<*>.readAgain() {
+        val read = AppModel::class.java.declaredMethods.single { it.name == "refresh" }.apply { isAccessible = true }
+        suspendCoroutineUninterceptedOrReturn<Unit> { read.invoke(this, null, it) }
     }
 
     /** Signed in, with settings to show. */

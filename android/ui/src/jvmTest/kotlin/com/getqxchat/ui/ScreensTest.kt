@@ -69,8 +69,8 @@ import com.getqxchat.ui.screens.SettingsActions
 import com.getqxchat.ui.screens.SettingsList
 import com.getqxchat.ui.screens.LocalPlatform
 import com.getqxchat.ui.screens.PlatformFeatures
-import com.getqxchat.ui.screens.InviteActions
-import com.getqxchat.ui.screens.InviteBottomSheet
+import com.getqxchat.ui.screens.InvitePage
+import com.getqxchat.ui.screens.PileActions
 import com.getqxchat.ui.screens.LockedScreen
 import com.getqxchat.ui.screens.OnboardingActions
 import com.getqxchat.ui.screens.OnboardingScreen
@@ -85,7 +85,6 @@ import com.getqxchat.ui.screens.safetyLines
 import com.getqxchat.ui.state.Connection
 import com.getqxchat.ui.state.SetAsideVaults
 import com.getqxchat.ui.state.Conversation
-import com.getqxchat.ui.state.InviteSheet
 import com.getqxchat.ui.state.OnboardingMode
 import com.getqxchat.ui.state.Phase
 import com.getqxchat.ui.state.Problem
@@ -362,25 +361,26 @@ class ScreensTest {
     @Test
     fun inviteCodeCountsDown() = runComposeUiTest {
         val code = InviteCode("7KQ2-M9XA", expiresAtMs = 600_000)
-        screen {
-            InviteBottomSheet(InviteSheet(code, Work.Idle, null), InviteActions({}, {}, {}), now = { 600_000 - 125_000 })
-        }
+        screen { InvitePage(invitePhase, PileActions(newCode = { code }, now = { 600_000 - 125_000 }), {}, {}, {}, compact = true) }
+        onNodeWithTag(Tags.PileSheet + "Code").performClick()
+        onNodeWithTag(Tags.NewCode).performClick()
         onNodeWithTag(Tags.InviteCode).assertIsDisplayed()
         onNodeWithText("7KQ2-M9XA").assertIsDisplayed()
-        onNodeWithText(English.codeExpires(2, 5)).assertIsDisplayed()
+        onNodeWithText(English.pile.validFor("2:05")).assertIsDisplayed()
     }
 
     @Test
     fun joiningWithACodeSendsIt() = runComposeUiTest {
         var joined: String? = null
-        screen {
-            InviteBottomSheet(InviteSheet(null, Work.Idle, Problem.CodeNotFound), InviteActions({}, { joined = it }, {}))
-        }
-        onNodeWithText(English.problem(Problem.CodeNotFound)).assertIsDisplayed()
+        screen { InvitePage(invitePhase, PileActions(useCode = { joined = it; throw CoreFailure.NotFound }), {}, {}, {}, compact = true) }
+        onNodeWithTag(Tags.PileSheet + "Code").performClick()
         onNodeWithTag(Tags.CodeField).performTextInput("7kq2-m9xa")
         onNodeWithTag(Tags.Submit).performClick()
         assertEquals("7KQ2-M9XA", joined)
+        onNodeWithText(English.pile.wrongCode).assertIsDisplayed()
     }
+
+    private val invitePhase get() = PlaceShots.phase(listOf(PlaceShots.clearnet))
 
     @Test
     fun refusedConfigurationSaysWhy() = runComposeUiTest {
