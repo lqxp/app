@@ -684,7 +684,7 @@ private fun BoxWithConstraintsScope.ChatsIn(state: Phase.Chats, model: AppModel<
         unread = remember(state.previews) { unreadTotal(state) },
         ground = if (nobody) pileGround(state.hasChannel) else Color.Unspecified,
         page = if (verifyPage != null) (if (onePane && safety != null && !safety.mismatch && !safety.changedAgain) Color.Unspecified else (verifyOn ?: matchedSheet()).colour) else if (newGroup != null) newGroupSheet(newGroup.problem != null).colour else if (inviting != null) pileGround(false) else if ((groupPage != null || keptPage != null && onePane) && !searchCovers) Color.Unspecified else if (searchCovers) search?.contact?.let(searchChats::of)?.let { pageSheet(it, state.pictures[it.id], colours[it.id]).colour } ?: Color.Unspecified else if (shown == Destination.Chats && open != null && profile == null) pageSheet(open.contact, state.pictures[open.contact.id], colours[open.contact.id]).colour else if (callShown != null && profile == null) callSheet(callShown, callPeople).colour else if (friend != null && profile == null) pageSheet(friend, state.pictures[friend.id], colours[friend.id]).colour else Color.Unspecified,
-        whole = (groupPage != null && newGroup == null || nobody || callsOpen && calls.isEmpty() || shown == Destination.People && people.isEmpty() || inviting != null && !onePane) && detail == null,
+        whole = (groupPage != null && newGroup == null || nobody || callsOpen && calls.isEmpty() || shown == Destination.People && people.isEmpty() || shown == Destination.Channels && !state.hasChannel || inviting != null && !onePane) && detail == null,
         bare = shown == Destination.Settings && profile == null,
         modifier = if (callCovers) Modifier.clearAndSetSemantics {} else Modifier,
     ) } }

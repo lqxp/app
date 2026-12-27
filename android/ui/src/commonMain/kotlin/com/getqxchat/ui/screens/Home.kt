@@ -173,13 +173,19 @@ private fun Page(modifier: Modifier, colour: Color, bare: Boolean = false, conte
 @Composable
 private fun DetailPlaceholder(destination: Destination) {
     val s = LocalStrings.current.ui
+    // Only the chats and the settings have something to say here; elsewhere the page stays empty.
+    val hint = when (destination) {
+        Destination.Chats -> s.pickChat
+        Destination.Settings -> s.pickSection
+        else -> return
+    }
     Column(
         Modifier.fillMaxSize().padding(SpaceTokens.XXLarge),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            if (destination == Destination.Settings) s.pickSection else s.pickChat,
+            hint,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

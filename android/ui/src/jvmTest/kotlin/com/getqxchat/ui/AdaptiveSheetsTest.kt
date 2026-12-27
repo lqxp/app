@@ -82,6 +82,17 @@ class AdaptiveSheetsTest {
     }
 
     @Test
+    fun theKerPageOfAComputerNeverAsksForAChat() {
+        for (joined in listOf(false, true)) runComposeUiTest {
+            val state = Phase.Chats("Grace", listOf(climbing), Connection.Online, false, emptyList(), null, null, null, null, hasChannel = joined)
+            setContent { QxTheme(dark = false, strings = English) { Surface(Modifier.size(1440.dp, 900.dp)) { QxChatContent(state, model) } } }
+            onNodeWithText(English.ui.navChannels, useUnmergedTree = true).performClick()
+            waitForIdle()
+            onNodeWithText(English.ui.pickChat).assertDoesNotExist()
+        }
+    }
+
+    @Test
     fun aPhoneShowsAGroupAsAPage() = runComposeUiTest {
         setContent { QxTheme(dark = false, strings = English) { Surface(Modifier.size(390.dp, 844.dp)) { QxChatContent(phase(), model) } } }
         val page = onNodeWithTag(Tags.GroupInfo).getBoundsInRoot()
