@@ -38,7 +38,7 @@ import org.junit.Test
 class VerifyPageTest {
     private val words = listOf("harbor", "velvet", "tundra", "glimpse", "cobalt", "ripple", "meadow", "lantern")
     private val qr = qrMatrix("qxp-safety-number-test-code").let { QrMatrix(it.size.toInt(), it.dark) }
-    private val asked = SafetySheet(ihorizon.id, "iHorizon", "037091241860546353920716938181671579799593942561037527958581", "code", qr, words = words, key = "k")
+    private val asked = SafetySheet(ihorizon.id, "iHorizon", "037091241860546353920716938181671579799593942561037527958581", "QXSN:AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI", qr, words = words, key = "k")
 
     @Test
     fun wordsThatDifferAreSaidInRedThenComparedAgainOnRequest() = runDesktopComposeUiTest(390, 844) {

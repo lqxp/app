@@ -2,6 +2,8 @@
 
 package com.getqxchat.ui.screens
 
+import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlin.io.encoding.Base64
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -70,6 +72,40 @@ object VerifyTags {
     const val Matched = "verify-matched"
     const val Close = "verify-close"
     const val Block = "verify-block"
+    const val Mine = "verify-words-mine"
+    const val Theirs = "verify-words-theirs"
+}
+
+/**
+ * Whether this device reads words 1 to 4 aloud: of the two keys in the code of the comparison (the core's hashes of
+ * the keys the words are of, ours first), ours is the smaller, byte by byte. Both devices find it without a message.
+ * Null for a code that is not one: nothing is split then. The web client has the same rule and test values.
+ */
+@OptIn(ExperimentalEncodingApi::class)
+internal fun readsFirstHalf(code: String?): Boolean? {
+    if (code == null || !code.startsWith("QXSN:")) return null
+    val b = runCatching { Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL).decode(code.substring(5)) }.getOrNull() ?: return null
+    if (b.size != 65 || b[0] != 1.toByte()) return null
+    for (i in 1..32) {
+        val d = (b[i].toInt() and 255) - (b[i + 32].toInt() and 255)
+        if (d != 0) return d < 0
+    }
+    return null
+}
+
+/** The eight words in two halves: the one this device reads on [strong], the friend's below on the quiet block. */
+@Composable
+private fun HalfWords(words: List<String>, first: Boolean, name: String, strong: Sheet, quiet: Sheet) = Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    val t = LocalStrings.current.verifying
+    val (head, tail) = words.take(4) to words.drop(4)
+    @Composable
+    fun half(title: String, four: List<String>, colour: androidx.compose.ui.graphics.Color, ink: androidx.compose.ui.graphics.Color, shape: RoundedCornerShape, tag: String) =
+        Column(Modifier.fillMaxWidth().clip(shape).background(colour).testTag(tag).semantics(mergeDescendants = true) {}.padding(horizontal = 22.dp, vertical = 14.dp)) {
+            Text(title, Modifier.padding(bottom = 4.dp), style = familyType(13, 631), color = ink)
+            for (word in four) Text(word, style = familyType(24, 700, 1.35f), color = ink)
+        }
+    half(t.youRead, if (first) head else tail, strong.colour, strong.ink, RoundedCornerShape(topStart = Round, topEnd = Round, bottomStart = Hollow, bottomEnd = Hollow), VerifyTags.Mine)
+    half(t.reads(name), if (first) tail else head, quiet.hollow, quiet.ink, RoundedCornerShape(topStart = Hollow, topEnd = Hollow, bottomStart = Round, bottomEnd = Round), VerifyTags.Theirs)
 }
 
 internal const val VERIFIED_GREEN = 0x0f5a40
@@ -189,6 +225,9 @@ fun SafetyContent(state: SafetySheet, actions: SafetyActions, faces: VerifyFaces
         return
     }
     val words = state.words.takeIf { !numbers }
+    // Who reads which half; words that are not eight, or no key to tell by, stay in one list.
+    val first = remember(state.code) { readsFirstHalf(state.code) }.takeIf { state.words?.size == 8 }
+    val blue = remember(dark) { sheetOf(BLUE, dark) }
     val scan = actions.scan
     val together: @Composable (Sheet, Modifier) -> Unit = { on, code ->
         Text(if (scan != null) t.togetherBoth(state.name) else t.togetherHow(state.name), Modifier.padding(horizontal = 8.dp), style = familyType(16, 467, 1.4f), color = on.ink)
@@ -196,14 +235,16 @@ fun SafetyContent(state: SafetySheet, actions: SafetyActions, faces: VerifyFaces
     }
     val scanIt: @Composable (Sheet, Boolean) -> Unit = { on, main -> if (scan != null) SheetButton(s.chat.scanTheirCode, on, QxIcons.QrScanner, full = main, modifier = Modifier.testTag(Tags.ScanCode), onClick = scan) }
     val aloud: @Composable (Sheet) -> Unit = { on ->
-        Text(if (words != null) t.readAloud else s.ui.compareNumbers, Modifier.padding(horizontal = 8.dp), style = familyType(16, 467, 1.4f), color = on.ink)
-        if (words != null) Column(Modifier.testTag(Tags.SafetyWords)) { SafeWords(words, on) }
+        Text(if (words == null) s.ui.compareNumbers else if (first != null) t.readHalves else t.readAloud, Modifier.padding(horizontal = 8.dp), style = familyType(16, 467, 1.4f), color = on.ink)
+        if (words != null) Column(Modifier.testTag(Tags.SafetyWords)) { if (first != null) HalfWords(words, first, state.name, blue, on) else SafeWords(words, on) }
         else Text(safetyLines(state.digits), Modifier.fillMaxWidth().clip(RoundedCornerShape(Round)).background(on.hollow).padding(16.dp).testTag(Tags.SafetyDigits), style = familyType(20, 631, 1.5f).tabular(), color = on.ink, textAlign = TextAlign.Center)
     }
     val answers: @Composable (Sheet) -> Unit = { on ->
         SheetButton(if (words != null) t.same else s.theyMatch, on, modifier = Modifier.testTag(Tags.SafetyMatch), onClick = actions.match)
         SheetButton(if (words != null) t.different else s.ui.theyDontMatch, on, full = false, modifier = Modifier.testTag(VerifyTags.Different)) { again = false; actions.noMatch() }
-        if (state.words != null) SheetButton(if (numbers) s.ui.showAsWords else s.ui.showAsNumbers, on, full = false, modifier = Modifier.testTag(Tags.ShowNumbers)) { numbers = !numbers }
+        if (state.words != null) Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).clickable(role = Role.Button) { numbers = !numbers }.testTag(Tags.ShowNumbers).heightIn(min = 48.dp).padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+            Text(if (numbers) s.ui.showAsWords else s.ui.showAsNumbers, style = familyType(15, 550), color = on.ink, textAlign = TextAlign.Center)
+        }
     }
     val signed: @Composable (Sheet) -> Unit = { on -> Text(s.chat.signedNote, Modifier.padding(8.dp), style = familyType(14, 467, 1.4f), color = on.ink) }
     BoxWithConstraints(modifier.fillMaxSize()) {
@@ -225,7 +266,6 @@ fun SafetyContent(state: SafetySheet, actions: SafetyActions, faces: VerifyFaces
                 Text(s.ui.verifyName(state.name), Modifier.weight(1f).padding(start = 8.dp).semantics { heading() }, style = familyType(24, 700, 1.2f), color = MaterialTheme.colorScheme.onSurface)
             }
             val shut = surfaceSheet(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface, dark)
-            val blue = remember(dark) { sheetOf(BLUE, dark) }
             if (phone && state.qr != null) Shut(QxIcons.QrCode, t.together, t.aCode, shut, sheet, VerifyTags.Together) { phone = false }
             val open = Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(topStart = Round, topEnd = Round))
             Column(

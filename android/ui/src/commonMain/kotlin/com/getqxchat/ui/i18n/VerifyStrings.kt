@@ -7,6 +7,10 @@ data class VerifyStrings(
     val togetherBoth: (name: String) -> String,
     val onThePhone: String,
     val readAloud: String,
+    /** Over the two halves: each of the two reads four. */
+    val readHalves: String,
+    val youRead: String,
+    val reads: (String) -> String,
     val eightWords: String,
     val aCode: String,
     val same: String,
@@ -27,7 +31,7 @@ data class VerifyStrings(
 )
 
 private val EnglishVerify = VerifyStrings(
-    together = "You are together", togetherHow = { "$it scans your code." }, togetherBoth = { "$it scans your code, then you scan theirs." }, onThePhone = "You are on the phone", readAloud = "Read these words aloud. They must be the same on both sides.",
+    together = "You are together", togetherHow = { "$it scans your code." }, togetherBoth = { "$it scans your code, then you scan theirs." }, onThePhone = "You are on the phone", readHalves = "Each of you reads four words aloud.", youRead = "You read", reads = { "$it reads" }, readAloud = "Read these words aloud. They must be the same on both sides.",
     eightWords = "Eight words to read", aCode = "A code to scan", same = "The same words", different = "Different words",
     matchTitle = "The words match", matchBody = "Nobody is intercepting your conversation.",
     differTitle = "The words are different", differBody = "Somebody may have slipped between you. Write nothing important here until you have compared your codes in person.",
@@ -35,7 +39,7 @@ private val EnglishVerify = VerifyStrings(
 )
 
 private val FrenchVerify = VerifyStrings(
-    together = "Côte à côte", togetherHow = { "$it scanne ton code." }, togetherBoth = { "$it scanne ton code, puis tu scannes le sien." }, onThePhone = "Au téléphone", readAloud = "Lis ces mots à voix haute. Ils doivent être les mêmes des deux côtés.",
+    together = "Côte à côte", togetherHow = { "$it scanne ton code." }, togetherBoth = { "$it scanne ton code, puis tu scannes le sien." }, onThePhone = "Au téléphone", readHalves = "Chacun lit ses quatre mots à voix haute.", youRead = "Tu lis", reads = { "$it lit" }, readAloud = "Lis ces mots à voix haute. Ils doivent être les mêmes des deux côtés.",
     eightWords = "Huit mots à lire", aCode = "Un code à scanner", same = "Les mêmes mots", different = "Des mots différents",
     matchTitle = "Les mots correspondent", matchBody = "Personne n’intercepte votre conversation.",
     differTitle = "Les mots sont différents", differBody = "Quelqu’un s’est peut-être glissé entre vous. N’écris rien d’important ici tant que les codes ne sont pas comparés en vrai.",
@@ -43,7 +47,7 @@ private val FrenchVerify = VerifyStrings(
 )
 
 private val SpanishVerify = VerifyStrings(
-    together = "Estáis juntos", togetherHow = { "$it escanea tu código." }, togetherBoth = { "$it escanea tu código y luego tú el suyo." }, onThePhone = "Estáis al teléfono", readAloud = "Leed estas palabras en voz alta. Deben ser las mismas en los dos lados.",
+    together = "Estáis juntos", togetherHow = { "$it escanea tu código." }, togetherBoth = { "$it escanea tu código y luego tú el suyo." }, onThePhone = "Estáis al teléfono", readHalves = "Leed en voz alta cuatro palabras cada uno.", youRead = "Tú lees", reads = { "$it lee" }, readAloud = "Leed estas palabras en voz alta. Deben ser las mismas en los dos lados.",
     eightWords = "Ocho palabras para leer", aCode = "Un código para escanear", same = "Las mismas palabras", different = "Palabras distintas",
     matchTitle = "Las palabras coinciden", matchBody = "Nadie intercepta vuestra conversación.",
     differTitle = "Las palabras son distintas", differBody = "Puede que alguien se haya colado entre vosotros. No escribas nada importante aquí hasta que hayáis comparado los códigos en persona.",
@@ -51,7 +55,7 @@ private val SpanishVerify = VerifyStrings(
 )
 
 private val RussianVerify = VerifyStrings(
-    together = "Рядом", togetherHow = { "$it сканирует твой код." }, togetherBoth = { "$it сканирует твой код, потом ты сканируешь код в ответ." }, onThePhone = "По телефону", readAloud = "Прочитай эти слова вслух. С обеих сторон они должны совпадать.",
+    together = "Рядом", togetherHow = { "$it сканирует твой код." }, togetherBoth = { "$it сканирует твой код, потом ты сканируешь код в ответ." }, onThePhone = "По телефону", readHalves = "Каждый читает вслух свои четыре слова.", youRead = "Ты читаешь", reads = { "$it читает" }, readAloud = "Прочитай эти слова вслух. С обеих сторон они должны совпадать.",
     eightWords = "Восемь слов вслух", aCode = "Код для сканирования", same = "Слова те же", different = "Слова разные",
     matchTitle = "Слова совпадают", matchBody = "Разговор никто не перехватывает.",
     differTitle = "Слова разные", differBody = "Возможно, кто-то встал между вами. Не пиши здесь ничего важного, пока не сравнишь коды при встрече.",
@@ -59,7 +63,7 @@ private val RussianVerify = VerifyStrings(
 )
 
 private val PolishVerify = VerifyStrings(
-    together = "Jesteście razem", togetherHow = { "$it skanuje twój kod." }, togetherBoth = { "$it skanuje twój kod, potem ty skanujesz kod z drugiego telefonu." }, onThePhone = "Rozmawiacie przez telefon", readAloud = "Przeczytajcie te słowa na głos. Muszą być takie same po obu stronach.",
+    together = "Jesteście razem", togetherHow = { "$it skanuje twój kod." }, togetherBoth = { "$it skanuje twój kod, potem ty skanujesz kod z drugiego telefonu." }, onThePhone = "Rozmawiacie przez telefon", readHalves = "Przeczytajcie na głos po cztery słowa.", youRead = "Ty czytasz", reads = { "$it czyta" }, readAloud = "Przeczytajcie te słowa na głos. Muszą być takie same po obu stronach.",
     eightWords = "Osiem słów do przeczytania", aCode = "Kod do zeskanowania", same = "Te same słowa", different = "Inne słowa",
     matchTitle = "Słowa się zgadzają", matchBody = "Nikt nie przechwytuje waszej rozmowy.",
     differTitle = "Słowa są inne", differBody = "Ktoś mógł wejść między was. Nie pisz tu nic ważnego, dopóki nie porównacie kodów osobiście.",
