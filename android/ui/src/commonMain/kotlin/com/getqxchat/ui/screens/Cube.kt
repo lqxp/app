@@ -135,6 +135,8 @@ internal class CubeSpotPlace {
     var x = 0f
     var y = 0f
     var size = 0f
+    /** The cube stands alone in the middle of the window: it never travels from there over the next page. */
+    var alone = false
 }
 
 /** The one cube of the window: pages say what it shows and where, it travels between them. */
@@ -163,6 +165,8 @@ internal class CubeStage {
     var coordinates: LayoutCoordinates? = null
     private var holder: CubeSpotPlace? = null
     private var journey = false
+    /** The last place claimed was [CubeSpotPlace.alone]; kept after it is released. */
+    private var alone = false
     private var now = 0.0
     private var resting = true
     private var nextTurn = Double.NaN
@@ -177,7 +181,11 @@ internal class CubeStage {
 
     fun claim(place: CubeSpotPlace, wanted: CubeLook) {
         if (holder === place && look == wanted) return
-        val before = look.takeIf { holder != null || seen.at(now) > 0.01f }
+        // From the middle of the window it does not travel over the page that follows: it is gone, and there.
+        val leaves = alone && !place.alone
+        alone = place.alone
+        if (leaves) unit.set(0f)
+        val before = look.takeIf { !leaves && (holder != null || seen.at(now) > 0.01f) }
         val moved = holder !== place
         holder = place
         look = wanted
@@ -637,10 +645,11 @@ internal fun CubeHost(content: @Composable () -> Unit) {
 
 /** Where this page wants the cube, [size] wide. [CubeHost] draws it, and it travels here from the last page. */
 @Composable
-internal fun CubeSpot(look: CubeLook, size: Dp, modifier: Modifier = Modifier) {
+internal fun CubeSpot(look: CubeLook, size: Dp, modifier: Modifier = Modifier, alone: Boolean = false) {
     val stage = LocalCubeStage.current ?: return
     val shown = LocalPageShown.current
     val place = remember { CubeSpotPlace() }
+    place.alone = alone
     SideEffect { if (shown) stage.claim(place, look) else stage.release(place) }
     DisposableEffect(place) { onDispose { stage.release(place) } }
     Box(

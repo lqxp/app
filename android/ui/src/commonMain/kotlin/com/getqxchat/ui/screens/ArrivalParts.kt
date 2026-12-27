@@ -227,5 +227,5 @@ internal fun BigButton(text: String, onClick: () -> Unit, tag: String, enabled: 
 @Composable
 internal fun LoadingCube(modifier: Modifier = Modifier) = BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
     val wide = maxWidth >= WideFrom && maxHeight >= TallFrom
-    CubeSpot(CubeLook.Loading, if (wide) 520.dp else minOf(292.dp, maxWidth * 0.75f, maxHeight * 0.75f), modifier)
+    CubeSpot(CubeLook.Loading, if (wide) 520.dp else minOf(292.dp, maxWidth * 0.75f, maxHeight * 0.75f), modifier, alone = true)
 }
