@@ -91,7 +91,8 @@ private class Quiet(core: Core, private val words: Boolean) : Core by core {
     override suspend fun groupMembers(group: ContactId) = listOf(ben)
     override suspend fun messages(contact: ContactId) = listOf(voice).also { reads.incrementAndGet() }
     override suspend fun attachment(message: MessageId) = AttachmentShown.Voice(listOf(ByteArray(20)), 1_000).also { opened.incrementAndGet() }
-    override suspend fun inviteToGroup(group: ContactId, contacts: List<ContactId>) = Unit
+    val invites = AtomicInteger()
+    override suspend fun inviteToGroup(group: ContactId, contacts: List<ContactId>) { delay(200); invites.incrementAndGet() }
     override suspend fun joinRequests(group: ContactId) = emptyList<JoinRequest>()
     override suspend fun adminLog(group: ContactId) = emptyList<GroupLogEntry>()
     override suspend fun inviteLinks(group: ContactId) = emptyList<InviteLink>()
@@ -187,6 +188,41 @@ class ChatFaultsTest {
         model.closeGroupInfo()
         model.openGroupInfo()
         assertEquals(setOf(ContactId("lina")), model.await<Phase.Chats> { it.group != null }.group?.invited)
+    }
+
+    @Test
+    fun aSecondTapDoesNotSendASecondInvitation() = runBlocking<Unit> {
+        val model = open()
+        model.await<Phase.Chats>()
+        model.openConversation(group.id)
+        model.await<Phase.Chats> { it.open != null }
+        model.openGroupInfo()
+        model.await<Phase.Chats> { it.group != null }
+        repeat(2) { model.inviteToGroup(listOf(ContactId("lina"))) }
+        model.await<Phase.Chats> { it.group?.invited?.isNotEmpty() == true }
+        delay(600)
+        assertEquals(1, core.invites.get())
+    }
+
+    /** U6: the member list shows them as invited, and the invitation is said to have gone to them. */
+    @Test
+    fun aFriendInvitedStandsAmongTheMembersUntilTheyJoin() {
+        val actions = GroupActions(invite = {}, link = {}, decide = { _, _ -> }, setRole = { _, _ -> }, mute = { _, _ -> }, remove = {}, ban = {}, leave = {}, close = {})
+        val friends = listOf(Contact(ContactId("lina"), "Lina", verified = true), Contact(ContactId("noe"), "Noe", verified = true))
+        val sheet = GroupSheet(listOf(ben), emptyList(), emptyList(), invited = setOf(ContactId("lina")))
+        for (dark in listOf(true, false)) for ((w, h) in listOf(390 to 844, 1440 to 900)) {
+            PlaceShots.shoot("invitee-membres", w, h, dark, strings = English, check = false, act = {
+                onNodeWithTag(Tags.groupSubject(GroupSubject.Members)).performScrollTo().performClick()
+                waitForIdle()
+                onNodeWithText("Lina", useUnmergedTree = true).assertExists()
+                onNodeWithText("Invitation sent", useUnmergedTree = true).assertExists()
+            }) { GroupPage(group, sheet, friends, actions, compact = w < 600) }
+            PlaceShots.shoot("invitee-envoi", w, h, dark, strings = English, check = false, act = {
+                onNodeWithTag(Tags.groupSubject(GroupSubject.Invite)).performScrollTo().performClick()
+                waitForIdle()
+                onNodeWithText("Invitation sent to Lina", useUnmergedTree = true).assertExists()
+            }) { GroupPage(group, sheet, friends, actions, compact = w < 600) }
+        }
     }
 
     @OptIn(ExperimentalTestApi::class)

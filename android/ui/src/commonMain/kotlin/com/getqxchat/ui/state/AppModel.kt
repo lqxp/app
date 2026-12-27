@@ -1333,9 +1333,17 @@ class AppModel<O>(
         }
     }
 
-    fun inviteToGroup(contacts: List<ContactId>) = onGroup {
-        core.inviteToGroup(it, contacts)
-        workOf(it).invited += contacts
+    fun inviteToGroup(contacts: List<ContactId>) = onGroup { group ->
+        // Marked before it is sent: a second tap while the first is on its way sends nothing.
+        val invited = workOf(group).invited
+        val fresh = contacts.filter(invited::add)
+        if (fresh.isEmpty()) return@onGroup
+        try {
+            core.inviteToGroup(group, fresh)
+        } catch (f: CoreFailure) {
+            invited -= fresh.toSet()
+            throw f
+        }
     }
 
     /** A link valid a week; with [approval] an admin lets each person in. */

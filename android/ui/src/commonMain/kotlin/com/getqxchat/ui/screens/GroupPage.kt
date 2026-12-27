@@ -692,7 +692,13 @@ private fun ColumnScope.Invite(p: Place, halves: Boolean) {
             }
         }
     }
+    val gone = people.filter { it.id in p.state.invited }.joinToString { it.displayName }
     val send: @Composable (Modifier) -> Unit = { m ->
+        if (gone.isNotEmpty()) Words(
+            s.groupPage.sentTo(gone), sheet,
+            // Side by side, the half has no margin of its own: the sentence starts where the rows do.
+            Modifier.padding(horizontal = if (halves && people.isNotEmpty()) 16.dp else 0.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        )
         SheetButton(s.groupPage.invitePeople, sheet, QxIcons.PersonAdd, enabled = picked.isNotEmpty(), modifier = m.testTag(Tags.GroupInvite)) { p.actions.invite(picked.toList()); picked.clear() }
     }
     val links: @Composable ColumnScope.() -> Unit = { Links(p) }
@@ -835,6 +841,8 @@ private fun MemberList(p: Place, chosen: MemberId?, modifier: Modifier, hollow: 
         LazyColumn(Modifier.weight(1f).then(if (hollow) Modifier.wholePage(sheet.hollow) else Modifier), contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp)) {
             if (shown.isEmpty()) item { Text(s.groupRest.noMatch, Modifier.padding(20.dp).testTag(GroupRestTags.NoMatch).semantics { liveRegion = LiveRegionMode.Polite }, style = familyType(17, 631), color = sheet.ink) }
             items(shown, key = { it.id.raw }, contentType = { "member" }) { m -> MemberRow(m, sheet, m.id == chosen, !m.me && !p.info.removed) { open(m.id) } }
+            // Invited and not there yet: among the members, said so, nothing to open (U6).
+            items(p.contacts.filter { it.id in p.state.invited && foldAccents(query.trim()).lowercase() in foldAccents(it.displayName).lowercase() }, key = { "invited-" + it.id.raw }, contentType = { "invited" }) { c -> InvitedRow(c, p.pictures[c.id], sheet) }
             if (query.isBlank()) item(contentType = "check") {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val others = p.state.members.filter { !it.me }
@@ -884,6 +892,17 @@ private fun MemberRow(m: GroupMember, sheet: Sheet, here: Boolean, touch: Boolea
         }
         Text(m.role?.let(g::role) ?: s.groupPage.member, style = familyType(14, if (m.role != null) 700 else 467), color = if (m.role != null) sheet.ink else sheet.quiet)
     }
+}
+
+/** The row of a friend invited: a member's, without the way into it. */
+@Composable
+private fun InvitedRow(c: Contact, picture: Picture?, sheet: Sheet) = Row(
+    Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(start = 8.dp).heightIn(min = 56.dp).padding(start = 12.dp, end = 20.dp, top = 8.dp, bottom = 8.dp),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+) {
+    Face(c.displayName, picture, 40.dp, ground = faceGround(c.displayName, sheet.copy(colour = sheet.hollow)))
+    Text(c.displayName, Modifier.weight(1f), style = familyType(17, 631, 1.2f), color = sheet.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(LocalStrings.current.groupPage.invited, style = familyType(14, 467), color = sheet.quiet)
 }
 
 /** One member: the role, the words to compare, and what an admin may do. */
