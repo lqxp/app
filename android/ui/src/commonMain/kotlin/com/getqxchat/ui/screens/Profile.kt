@@ -129,18 +129,21 @@ fun ProfilePane(p: ContactProfile, actions: ProfileActions, modifier: Modifier =
 /** Phones: a sheet that opens half way with a drag handle and pulls up to full height. */
 @Composable
 fun ProfileSheet(p: ContactProfile, actions: ProfileActions, picture: Picture? = null, chosen: Int? = null) {
-    ModalBottomSheet(
+    val own = LocalIndication.current
+    CompositionLocalProvider(LocalIndication provides handleFocus()) { ModalBottomSheet(
         onDismissRequest = actions.close,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.testTag(Tags.ProfileSheet),
     ) {
         // The banner reaches the sheet's upper edge: it covers the handle, which a screen reader still finds, and shows its own.
-        Box(Modifier.layout { m, room -> val by = 48.dp.roundToPx(); val it = m.measure(room.offset(vertical = by)); layout(it.width, (it.height - by).coerceAtLeast(0)) { it.place(0, -by) } }) {
-            ProfileSheetContent(p, actions, Modifier.imePadding(), picture, chosen)
-            Box(Modifier.align(Alignment.TopCenter).padding(top = 10.dp).size(32.dp, 4.dp).background(MaterialTheme.colorScheme.onSurface, CircleShape))
+        CompositionLocalProvider(LocalIndication provides own) {
+            Box(Modifier.layout { m, room -> val by = 48.dp.roundToPx(); val it = m.measure(room.offset(vertical = by)); layout(it.width, (it.height - by).coerceAtLeast(0)) { it.place(0, -by) } }) {
+                ProfileSheetContent(p, actions, Modifier.imePadding(), picture, chosen)
+                Box(Modifier.align(Alignment.TopCenter).padding(top = 10.dp).size(32.dp, 4.dp).background(MaterialTheme.colorScheme.onSurface, CircleShape))
+            }
         }
-    }
+    } }
 }
 
 /** What the phone sheet holds; split out so tests can draw it without the sheet window. */

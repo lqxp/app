@@ -2,6 +2,10 @@
 
 package com.getqxchat.ui.screens
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.ripple
+import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.ui.text.AnnotatedString
@@ -503,19 +507,31 @@ internal val MenuWidth = 440.dp
  */
 @Composable
 fun QxSheet(onDismiss: () -> Unit, modifier: Modifier = Modifier, secret: Boolean = false, colour: Color = MaterialTheme.colorScheme.surfaceContainerLow, width: Dp = SheetMaxWidth, content: @Composable ColumnScope.() -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        modifier = modifier.offset(x = LocalSheetShift.current),
-        sheetMaxWidth = width,
-        containerColor = colour,
-        shape = RoundedCornerShape(topStart = Round, topEnd = Round),
-        // On a person's colour the scheme's grey is too faint.
-        dragHandle = { BottomSheetDefaults.DragHandle(color = if (colour == MaterialTheme.colorScheme.surfaceContainerLow) MaterialTheme.colorScheme.onSurfaceVariant else if (colour.luminance() > 0.18f) Color.Black else Color.White) },
-        properties = if (secret) secretSheetProperties() else ModalBottomSheetProperties(),
-        content = content,
-    )
+    val own = LocalIndication.current
+    CompositionLocalProvider(LocalIndication provides handleFocus()) {
+        ModalBottomSheet(
+            onDismissRequest = onDismiss,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            modifier = modifier.offset(x = LocalSheetShift.current),
+            sheetMaxWidth = width,
+            containerColor = colour,
+            shape = RoundedCornerShape(topStart = Round, topEnd = Round),
+            // On a person's colour the scheme's grey is too faint.
+            dragHandle = { BottomSheetDefaults.DragHandle(color = if (colour == MaterialTheme.colorScheme.surfaceContainerLow) MaterialTheme.colorScheme.onSurfaceVariant else if (colour.luminance() > 0.18f) Color.Black else Color.White) },
+            properties = if (secret) secretSheetProperties() else ModalBottomSheetProperties(),
+            content = {
+                val column = this
+                CompositionLocalProvider(LocalIndication provides own) { column.content() }
+            },
+        )
+    }
 }
+
+/**
+ * What a sheet's handle shows when it has the focus or is pressed: the library draws the layer of its box, a
+ * square behind the handle; this one is a circle. A sheet's content gets the usual layer back.
+ */
+internal fun handleFocus(): IndicationNodeFactory = ripple(bounded = false, radius = 24.dp)
 
 /** A small tonal label, as "Encrypted · 5 of 7 verified" or "Slow connection". */
 @Composable
