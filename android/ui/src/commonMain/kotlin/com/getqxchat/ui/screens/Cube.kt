@@ -135,8 +135,8 @@ internal class CubeSpotPlace {
     var x = 0f
     var y = 0f
     var size = 0f
-    /** The cube stands alone in the middle of the window: it never travels from there over the next page. */
-    var alone = false
+    /** Nothing may cross the page of this place: what comes to it is there at once. */
+    var uncrossed = false
 }
 
 /** The one cube of the window: pages say what it shows and where, it travels between them. */
@@ -165,8 +165,6 @@ internal class CubeStage {
     var coordinates: LayoutCoordinates? = null
     private var holder: CubeSpotPlace? = null
     private var journey = false
-    /** The last place claimed was [CubeSpotPlace.alone]; kept after it is released. */
-    private var alone = false
     private var now = 0.0
     private var resting = true
     private var nextTurn = Double.NaN
@@ -181,11 +179,9 @@ internal class CubeStage {
 
     fun claim(place: CubeSpotPlace, wanted: CubeLook) {
         if (holder === place && look == wanted) return
-        // From the middle of the window it does not travel over the page that follows: it is gone, and there.
-        val leaves = alone && !place.alone
-        alone = place.alone
-        if (leaves) unit.set(0f)
-        val before = look.takeIf { !leaves && (holder != null || seen.at(now) > 0.01f) }
+        // Nothing to come from: it is not drawn anywhere else any more, and fades in at its place.
+        if (place.uncrossed) unit.set(0f)
+        val before = look.takeIf { !place.uncrossed && (holder != null || seen.at(now) > 0.01f) }
         val moved = holder !== place
         holder = place
         look = wanted
@@ -617,6 +613,9 @@ private class CubeDrawing {
 
 internal val LocalCubeStage = staticCompositionLocalOf<CubeStage?> { null }
 
+/** True on a page the cube must not cross on its way to it: the one with the 24 words. */
+internal val LocalUncrossed = compositionLocalOf { false }
+
 /** False on a page that is on its way out: the cube already follows the next one. */
 internal val LocalPageShown = compositionLocalOf { true }
 
@@ -645,11 +644,11 @@ internal fun CubeHost(content: @Composable () -> Unit) {
 
 /** Where this page wants the cube, [size] wide. [CubeHost] draws it, and it travels here from the last page. */
 @Composable
-internal fun CubeSpot(look: CubeLook, size: Dp, modifier: Modifier = Modifier, alone: Boolean = false) {
+internal fun CubeSpot(look: CubeLook, size: Dp, modifier: Modifier = Modifier) {
     val stage = LocalCubeStage.current ?: return
     val shown = LocalPageShown.current
     val place = remember { CubeSpotPlace() }
-    place.alone = alone
+    place.uncrossed = LocalUncrossed.current
     SideEffect { if (shown) stage.claim(place, look) else stage.release(place) }
     DisposableEffect(place) { onDispose { stage.release(place) } }
     Box(

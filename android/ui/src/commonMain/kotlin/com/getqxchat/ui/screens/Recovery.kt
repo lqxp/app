@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -107,18 +108,21 @@ private fun Words(state: Phase.RecoverySetup, actions: RecoveryActions, busy: Bo
     val done = Way(a.downloaded, Tags.SaveWords, SheetTone.Olive, QxIcons.Check, enabled = idle, go = save).takeIf { state.saved && saveFile != null }
     // Where no file can be saved, writing them down is the only way on.
     val byHand = !state.saved && saveFile == null
-    PilePage(
-        SheetTone.Gold, a.wordsTitle, if (failed) a.downloadFailed else state.problem?.let(s.problem), kind = PileKind.Plain,
-        others = listOfNotNull(done, note.takeIf { !byHand }),
-    ) {
-        if (state.again) SheetNote(a.oldFile)
-        WordGrid(state.words.words())
-        Text(a.wordsBody, Modifier.padding(horizontal = LocalPile.current.side).padding(top = 14.dp), style = sheetStyle(LocalPile.current.note, WeightTokens.Emphasized))
-        PageFoot(near = true) {
-            when {
-                state.saved -> BigButton(a.next, actions.confirmSaved, Tags.Submit, enabled = idle)
-                byHand -> BigButton(a.written, actions.written, Tags.WordsNoted, enabled = idle)
-                else -> BigButton(a.download, save, Tags.SaveWords, enabled = idle)
+    // The logo does not fly to this page: nothing passes over the words.
+    CompositionLocalProvider(LocalUncrossed provides true) {
+        PilePage(
+            SheetTone.Gold, a.wordsTitle, if (failed) a.downloadFailed else state.problem?.let(s.problem), kind = PileKind.Plain,
+            others = listOfNotNull(done, note.takeIf { !byHand }),
+        ) {
+            if (state.again) SheetNote(a.oldFile)
+            WordGrid(state.words.words())
+            Text(a.wordsBody, Modifier.padding(horizontal = LocalPile.current.side).padding(top = 14.dp), style = sheetStyle(LocalPile.current.note, WeightTokens.Emphasized))
+            PageFoot(near = true) {
+                when {
+                    state.saved -> BigButton(a.next, actions.confirmSaved, Tags.Submit, enabled = idle)
+                    byHand -> BigButton(a.written, actions.written, Tags.WordsNoted, enabled = idle)
+                    else -> BigButton(a.download, save, Tags.SaveWords, enabled = idle)
+                }
             }
         }
     }
