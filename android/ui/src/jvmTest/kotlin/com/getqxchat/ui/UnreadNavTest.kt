@@ -28,6 +28,10 @@ import com.getqxchat.ui.core.MessageId
 import com.getqxchat.ui.core.Quote
 import com.getqxchat.ui.i18n.English
 import com.getqxchat.ui.i18n.Strings
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import com.getqxchat.ui.core.MessageKind
 import com.getqxchat.ui.screens.ConversationActions
 import com.getqxchat.ui.screens.ConversationScreen
 import com.getqxchat.ui.screens.NavTags
@@ -119,5 +123,55 @@ class UnreadNavTest {
         onNodeWithTag(Tags.ReplyQuote).performClick()
         waitForIdle()
         onAllNodesWithText("line 03").assertCountEquals(2)
+    }
+
+    /** Reading far up, then [next] replaces the messages: true when [own] is on screen. */
+    private fun ComposeUiTest.cameDown(own: String, next: (List<Message>) -> List<Message>): Boolean {
+        var state by mutableStateOf(
+            Conversation(Contact(ContactId("b"), "Bob", verified = true), (1..40).map { msg(it) }, withheld = false, sending = false, unreadAtOpen = 30),
+        )
+        setContent {
+            QxTheme(dark = false, strings = English) {
+                Surface(Modifier.size(390.dp, 844.dp)) { ConversationScreen(state, ConversationActions(back = null, send = {}, verify = {}, dismissWithheld = {})) }
+            }
+        }
+        waitForIdle()
+        onNodeWithTag(NavTags.Pill).assertExists()
+        state = state.copy(messages = next(state.messages))
+        waitForIdle()
+        return onAllNodesWithText(own).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    private val poll = msg(41, mine = true).copy(text = null, kind = MessageKind.Poll("Saturday?"))
+
+    @Test
+    fun myTextBringsTheChatToItsEnd() = runComposeUiTest { assertTrue(cameDown("line 41") { it + msg(41, mine = true) }) }
+
+    @Test
+    fun myPollBringsTheChatToItsEnd() = runComposeUiTest { assertTrue(cameDown("Saturday?") { it + poll }) }
+
+    @Test
+    fun myPollReadTogetherWithAFriendsAnswerStillBringsTheChatDown() = runComposeUiTest { assertTrue(cameDown("Saturday?") { it + poll + msg(42) }) }
+
+    @Test
+    fun myTextBringsAFullHistoryDownToo() = runComposeUiTest { assertTrue(cameDown("line 41") { it.drop(1) + msg(41, mine = true) }) }
+
+    @Test
+    fun aFriendsMessageLeavesTheReaderWhereHeIs() = runComposeUiTest { assertTrue(!cameDown("line 41") { it + msg(41) }) }
+
+    @Test
+    fun deletingMyLastMessageMovesNothing() = runComposeUiTest {
+        var state by mutableStateOf(
+            Conversation(Contact(ContactId("b"), "Bob", verified = true), listOf(msg(0, mine = true)) + (1..40).map { msg(it) } + msg(41, mine = true), withheld = false, sending = false, unreadAtOpen = 31),
+        )
+        setContent {
+            QxTheme(dark = false, strings = English) {
+                Surface(Modifier.size(390.dp, 844.dp)) { ConversationScreen(state, ConversationActions(back = null, send = {}, verify = {}, dismissWithheld = {})) }
+            }
+        }
+        waitForIdle()
+        state = state.copy(messages = state.messages.dropLast(1))
+        waitForIdle()
+        onNodeWithTag(NavTags.Pill).assertExists()
     }
 }

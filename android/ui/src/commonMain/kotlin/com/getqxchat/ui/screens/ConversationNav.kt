@@ -37,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -104,6 +105,11 @@ class MessageNav internal constructor(
         scope.launch { goTo(list.layoutInfo.totalItemsCount - 1) }
     }
 
+    /** To the end of the feed, and all the way: what arrives meanwhile does not stop it. */
+    internal fun toEnd() {
+        scope.launch { goTo(feed.size + LEAD) }
+    }
+
     internal suspend fun goTo(item: Int, offset: Int = 0) {
         if (item < 0) return
         if (reduced) list.scrollToItem(item, offset) else list.animateScrollToItem(item, offset)
@@ -140,19 +146,28 @@ internal fun FollowMessages(nav: MessageNav, state: Conversation, list: LazyList
     var opened by remember(nav) { mutableStateOf(false) }
     var shown by remember(nav) { mutableIntStateOf(0) }
     val messages = state.messages
+    // The newest thing we sent; never lowered, so a deletion moves nothing.
+    var sent by remember(nav) { mutableLongStateOf(0L) }
     val above = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.roundToPx() }
-    LaunchedEffect(nav, messages.size) {
+    // The last id too: a history at its cap keeps its size.
+    LaunchedEffect(nav, messages.size, messages.lastOrNull()?.id) {
         if (messages.isEmpty()) return@LaunchedEffect
         val wasAtEnd = !list.canScrollForward
         val grew = messages.size > shown
         shown = messages.size
+        // Ours may come together with a friend's answer, and then is not the last.
+        val newest = messages.maxOf { if (it.fromMe) it.sentAtMs else 0L }
+        val ours = newest > sent
+        if (ours) sent = newest
         if (!opened) {
             opened = true
             val at = nav.feed.indexOf(FeedItem.New)
             // Not suspending: a suspended scroll resumed off the composition thread under ImageComposeScene (desktop screenshots).
             // At the divider, the end of what was read stays in sight above it.
             if (at >= 0) { list.requestScrollToItem(at + LEAD); withFrameNanos {}; list.dispatchRawDelta(-above.toFloat()) } else list.requestScrollToItem(nav.feed.size + LEAD)
-        } else if (grew && (wasAtEnd || messages.last().fromMe)) {
+        } else if (ours) {
+            nav.toEnd()
+        } else if (grew && wasAtEnd) {
             nav.goTo(nav.feed.size + LEAD)
         }
     }
