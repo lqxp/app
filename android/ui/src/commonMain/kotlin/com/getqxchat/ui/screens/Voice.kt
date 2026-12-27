@@ -75,7 +75,8 @@ private const val UNPLAYED_ALPHA = 0.4f
  * mini-player can follow it, also into another chat; each memo keeps where it was paused.
  */
 /** Whose memo it is, and in which chat. */
-class VoiceFrom(val chat: ContactId, val name: String)
+/** [name] is what is written; [face] and [picture] draw them, which differs for our own ("You"). */
+class VoiceFrom(val chat: ContactId, val name: String, val face: String = name, val picture: Picture? = null)
 
 @Stable
 class VoicePlayback(private val scope: CoroutineScope) {
@@ -237,7 +238,7 @@ internal fun MiniPlayer(playback: VoicePlayback, modifier: Modifier = Modifier, 
     val reached by remember(id, playback) { derivedStateOf { playback.position(id) * VOICE_FRAME_MS / 1000 * 1000 } }
     val who: @Composable (Modifier) -> Unit = { m ->
         Row(m.heightIn(min = 48.dp).then(if (open != null) Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = open) else Modifier), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            Face(name, picture, 42.dp, ground = sheet.colour)
+            Face(playback.from?.face.orEmpty(), playback.from?.picture ?: picture, 42.dp, ground = sheet.colour)
             Column(Modifier.weight(1f)) {
                 Text(name, style = familyType(16, 700, 1.2f), color = sheet.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(s.verifying.timeOf(clock(reached), clock(voice.durationMs)), style = familyType(13, 550).tabular(), color = sheet.ink, maxLines = 1)

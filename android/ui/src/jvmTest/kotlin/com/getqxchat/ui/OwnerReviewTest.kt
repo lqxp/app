@@ -40,6 +40,13 @@ import com.getqxchat.ui.core.MessageKind
 import com.getqxchat.ui.core.Poll
 import com.getqxchat.ui.core.PollOption
 import com.getqxchat.ui.core.RecordedVoice
+import com.getqxchat.ui.core.SearchHit
+import com.getqxchat.ui.screens.search.SearchActions
+import com.getqxchat.ui.screens.search.SearchChats
+import com.getqxchat.ui.screens.search.SearchPage
+import com.getqxchat.ui.screens.search.SearchModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import com.getqxchat.ui.core.VoicePlayer
 import com.getqxchat.ui.core.VoiceRecorder
 import com.getqxchat.ui.i18n.English
@@ -130,6 +137,47 @@ class OwnerReviewTest {
         onNodeWithText("Camille", useUnmergedTree = true).assertExists()
         onNodeWithText("CA", useUnmergedTree = true).assertExists()
         onNodeWithText("TO", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    /** U5b: a face never takes its initials from the word that stands for us ("You"). */
+    @Test
+    fun ourOwnVoteIsDrawnWithOurFace() = runComposeUiTest {
+        val message = Message(MessageId("p"), false, null, 1_767_225_600_000, Delivery.Received, sender = ana, kind = MessageKind.Poll("Saturday?"))
+        val voted = Poll("Saturday?", listOf(PollOption("Crag", listOf(MemberId("me"))), PollOption("Gym", emptyList())), multi = false, closed = true, voters = 1, ownChoices = 1, canClose = false)
+        val open = Conversation(club, listOf(message), withheld = false, sending = false, polls = mapOf(message.id to voted), members = members)
+        screen { ConversationScreen(open, ConversationActions(back = null, send = {}, verify = {}, dismissWithheld = {}, myName = "Camille")) }
+        onNodeWithText("CA", useUnmergedTree = true).assertExists()
+        onNodeWithText("YO", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun ourOwnMemoInTheMiniPlayerHasOurFace() = runComposeUiTest {
+        val player = object : VoicePlayer {
+            override suspend fun play(frames: List<ByteArray>, from: Int, speed: Float, progress: (Int) -> Unit) = awaitCancellation()
+        }
+        val voice = Message(MessageId("v"), true, null, 1_767_225_600_000, Delivery.Confirmed, kind = MessageKind.Attachment(FileKind.Voice, 21_000, null, 7_000, waveform = ByteArray(8)))
+        val texts = List(60) { Message(MessageId("t$it"), false, "message $it", 1_767_225_700_000 + it, Delivery.Received, sender = leo) }
+        val shown = mapOf(voice.id to AttachmentShown.Voice(List(350) { ByteArray(40) }, 7_000))
+        var open by androidx.compose.runtime.mutableStateOf(Conversation(club, listOf(voice), withheld = false, sending = false, members = members, attachments = shown))
+        screen(PlatformFeatures(voicePlayer = player)) { ConversationScreen(open, ConversationActions(back = null, send = {}, verify = {}, dismissWithheld = {}, myName = "Camille")) }
+        onNodeWithTag(Tags.PlayVoice, useUnmergedTree = true).performClick()
+        open = open.copy(messages = listOf(voice) + texts)
+        waitForIdle()
+        onNodeWithTag(Tags.MiniPlayer).assertExists()
+        onNodeWithText("CA", useUnmergedTree = true).assertExists()
+        onNodeWithText("YO", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun ourOwnHitInASearchOfOneChatHasOurFace() = runComposeUiTest {
+        val message = Message(MessageId("m"), true, "the power is back", 1_767_225_600_000, Delivery.Confirmed)
+        val search = SearchModel(CoroutineScope(Dispatchers.Unconfined), null, debounceMs = 0) { _, _, _, _ -> listOf(SearchHit(club.id, message)) }
+        search.setQuery("power")
+        // A computer's rows; a phone's scoped page draws no face for our own.
+        screen { SearchPage(search, club, SearchChats(listOf(club), me = "Camille"), { "You" }, SearchActions({}, {}, {}, {}), compact = false) }
+        waitForIdle()
+        onNodeWithText("CA", useUnmergedTree = true).assertExists()
+        onNodeWithText("YO", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

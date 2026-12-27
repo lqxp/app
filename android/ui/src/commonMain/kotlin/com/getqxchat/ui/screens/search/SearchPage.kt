@@ -115,7 +115,11 @@ object SearchTags {
 }
 
 /** The chats a search looks through, newest first, and how each looks. */
-class SearchChats(val chats: List<Contact>, val pictures: Map<ContactId, Picture> = emptyMap(), val colours: Map<ContactId, Int> = emptyMap()) {
+class SearchChats(
+    val chats: List<Contact>, val pictures: Map<ContactId, Picture> = emptyMap(), val colours: Map<ContactId, Int> = emptyMap(),
+    /** Our own name and picture, for the face of what we wrote. */
+    val me: String? = null, val myPicture: Picture? = null,
+) {
     private val byId = chats.associateBy { it.id }
     fun of(id: ContactId): Contact? = byId[id]
 }
@@ -322,8 +326,9 @@ private fun HitRow(h: SearchHit, searched: String, chats: SearchChats, scoped: B
             .semantics(mergeDescendants = true) { if (read) selected = true }.testTag(SearchTags.Hit).heightIn(min = 72.dp).padding(start = 14.dp, end = 16.dp, top = 9.dp, bottom = 9.dp),
         horizontalArrangement = Arrangement.spacedBy(13.dp),
     ) {
-        val face = if (scoped && (h.message.fromMe || chat?.group != null)) null else chats.pictures[h.contact]
-        Face(title, face, 52.dp, group = !scoped && chat?.group != null, ground = if (read) sheet.colour else Color.Unspecified)
+        val ours = scoped && h.message.fromMe
+        val face = if (ours) chats.myPicture else if (scoped && chat?.group != null) null else chats.pictures[h.contact]
+        Face(chats.me.takeIf { ours } ?: title, face, 52.dp, group = !scoped && chat?.group != null, ground = if (read) sheet.colour else Color.Unspecified)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f), style = familyType(16, 700, 1.2f), color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)

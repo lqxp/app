@@ -463,8 +463,8 @@ private fun BoxWithConstraintsScope.ChatsIn(state: Phase.Chats, model: AppModel<
         if (i >= found.hits.size - 2) searchModel?.more()
         model.openSearchHit(h.contact, h.message.id)
     }
-    val searchChats = remember(state.contacts, state.previews, state.pictures, colours) {
-        SearchChats(chatOrder(state.contacts, pinned = { false }, atMs = { state.previews[it.id]?.atMs }), state.pictures, colours)
+    val searchChats = remember(state.contacts, state.previews, state.pictures, colours, state.me, state.myPicture) {
+        SearchChats(chatOrder(state.contacts, pinned = { false }, atMs = { state.previews[it.id]?.atMs }), state.pictures, colours, state.me, state.myPicture)
     }
     val words = LocalStrings.current
     val searchPage: @Composable (Modifier) -> Unit = { modifier ->

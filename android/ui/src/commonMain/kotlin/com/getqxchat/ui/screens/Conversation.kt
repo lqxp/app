@@ -243,7 +243,10 @@ private fun ConversationContent(state: Conversation, actions: ConversationAction
         onDispose { if (playback.here == contact.id) playback.here = null }
     }
     SideEffect {
-        playback.about = { id -> state.messages.firstOrNull { it.id == id }?.let { m -> VoiceFrom(contact.id, if (m.fromMe) s.chat.you else m.senderName ?: m.sender?.let { who -> state.members.firstOrNull { it.id == who }?.name } ?: name) } }
+        playback.about = { id -> state.messages.firstOrNull { it.id == id }?.let { m ->
+            val who = if (m.fromMe) s.chat.you else m.senderName ?: m.sender?.let { who -> state.members.firstOrNull { it.id == who }?.name } ?: name
+            VoiceFrom(contact.id, who, actions.myName.takeIf { m.fromMe } ?: who, actions.myPicture.takeIf { m.fromMe })
+        } }
         playback.next = { id ->
             state.messages.dropWhile { it.id != id }.drop(1).firstNotNullOfOrNull { m -> (state.attachments[m.id] as? AttachmentShown.Voice)?.let { m.id to it } }
         }

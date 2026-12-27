@@ -72,6 +72,8 @@ internal fun PollRow(m: Message, poll: Poll, talk: Talk, width: Dp, modifier: Mo
         PollCard(
             poll, names, { talk.actions.vote(m.id, it) }, { talk.closePoll(m.id) },
             Modifier.testTag(Tags.PollCard).opensMenu(s.talk.actions, "${talk.author(m, s.chat.you)}, ${timeOfDay(m.sentAtMs)}") { talk.open(m.id) },
+            // Our own chip has our face, not the initials of the word for us.
+            face = { v -> talk.actions.myName?.takeIf { talk.state.members.firstOrNull { it.id == v }?.me == true }?.let { it to talk.actions.myPicture } },
             mine = m.fromMe, author = (talk.actions.myName.takeIf { m.fromMe } ?: talk.author(m, s.chat.you)).takeIf { talk.group }, picture = talk.actions.myPicture.takeIf { m.fromMe }, time = timeOfDay(m.sentAtMs), page = talk.mine, own = talk.other, free = width > PollWidth,
         ) {
             val status = m.status()?.takeIf { m.fromMe && (m.lost == null || m.lost == Lost.Edit) }
@@ -95,7 +97,7 @@ internal fun PollRow(m: Message, poll: Poll, talk: Talk, width: Dp, modifier: Mo
 @Composable
 fun PollCard(
     poll: Poll, names: (MemberId) -> String, vote: (Int) -> Unit, close: () -> Unit, modifier: Modifier = Modifier, mine: Boolean = false,
-    author: String? = null, picture: Picture? = null, time: String? = null, page: Sheet = chatSheet(poll.question, null, null, MaterialTheme.isDark), own: Sheet = sheetHere(),
+    face: (MemberId) -> Pair<String, Picture?>? = { null }, author: String? = null, picture: Picture? = null, time: String? = null, page: Sheet = chatSheet(poll.question, null, null, MaterialTheme.isDark), own: Sheet = sheetHere(),
     /** The page is wider than the poll: like a message, it is held by the page's start edge and its other side is round. */
     free: Boolean = false, more: @Composable () -> Unit = {},
 ) {
@@ -148,7 +150,7 @@ fun PollCard(
                         }
                         BesideOrUnder(Modifier.weight(1f).padding(vertical = 6.dp), { Text(o.text, style = familyType(16, if (chosen) 700 else 550)) }) {
                             if (results) Row(verticalAlignment = Alignment.CenterVertically) {
-                                Voters(o.voters.map(names), fill)
+                                Voters(o.voters.map { names(it) to (face(it) ?: (names(it) to null)) }, fill)
                                 Text(s.talk.percent((shares[i] * 100).roundToInt()), Modifier.padding(start = 8.dp), style = familyType(15, 700).tabular())
                             }
                         }
@@ -213,9 +215,12 @@ private fun BesideOrUnder(modifier: Modifier, main: @Composable () -> Unit, end:
 
 /** Up to three faces, one over the next, then "+n"; a face of the [ground]'s own colour takes a lighter tone of it. */
 @Composable
-private fun Voters(who: List<String>, ground: Color) {
+private fun Voters(who: List<Pair<String, Pair<String, Picture?>>>, ground: Color) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        who.take(SHOWN_VOTERS).forEachIndexed { i, name -> Face(name, null, 26.dp, Modifier.offset(x = (-8 * i).dp).semantics { contentDescription = name }, ground = if (chatSheet(name, null, null, MaterialTheme.isDark).colour == ground) ground else Color.Unspecified) }
+        who.take(SHOWN_VOTERS).forEachIndexed { i, (label, shown) ->
+            val (name, picture) = shown
+            Face(name, picture, 26.dp, Modifier.offset(x = (-8 * i).dp).semantics { contentDescription = label }, ground = if (chatSheet(name, null, null, MaterialTheme.isDark).colour == ground) ground else Color.Unspecified)
+        }
         if (who.size > SHOWN_VOTERS) Text("+${who.size - SHOWN_VOTERS}", Modifier.offset(x = (-8 * (SHOWN_VOTERS - 1)).dp).padding(start = 4.dp), style = familyType(13, 631))
     }
 }
