@@ -262,6 +262,7 @@ class AppModel<O>(
         unfinished.value.forEach { it.cancel() }
         works.values.forEach(ChatWork::wipe)
         works.clear()
+        lastOpen = null
     }
 
     private var hiddenAt: Long? = null
@@ -2474,6 +2475,9 @@ class AppModel<O>(
             // The initials stay.
         }
     }
+
+    /** The chat opened last, which the settings draw a picture of: here so that a screen built again keeps it. */
+    var lastOpen: com.getqxchat.ui.state.Conversation? = null
 
     // kept for this run only; `current_invite()` in the core would give the same link after a restart.
     private var inviteLink: String? = null

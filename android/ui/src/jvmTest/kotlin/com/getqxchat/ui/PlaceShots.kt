@@ -5,6 +5,7 @@ import com.getqxchat.ui.core.FileVault
 import com.getqxchat.ui.core.Secret
 import com.getqxchat.ui.core.Unlock
 import com.getqxchat.core.Network
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.getqxchat.ui.core.CallLogEntry
@@ -89,7 +90,7 @@ internal object PlaceShots {
 
     /** The whole app over a real, empty core: what it shows is [state], with [calls] as the history of this device. */
     @Composable
-    fun App(state: Phase.Chats, calls: List<CallLogEntry> = emptyList(), hits: List<SearchHit> = emptyList(), saved: List<Message> = emptyList()) {
+    fun App(state: Phase.Chats, calls: List<CallLogEntry> = emptyList(), hits: List<SearchHit> = emptyList(), saved: List<Message> = emptyList(), generation: Int = 0) {
         val scope = rememberCoroutineScope()
         val model = remember {
             val core = empty.let { core ->
@@ -108,7 +109,8 @@ internal object PlaceShots {
         // The history is the core's; this one is empty.
         @Suppress("UNCHECKED_CAST")
         (AppModel::class.java.getDeclaredField("_callLog").apply { isAccessible = true }.get(model) as MutableStateFlow<List<CallLogEntry>>).value = calls
-        QxChatContent(state, model)
+        // A new [generation] forgets what the screen remembered and keeps the model, as when Android builds the screen again.
+        key(generation) { QxChatContent(state, model) }
     }
 
     fun phase(contacts: List<Contact> = people, open: Contact? = null, messages: List<Message> = emptyList()) = Phase.Chats(

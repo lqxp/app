@@ -356,8 +356,7 @@ private fun BoxWithConstraintsScope.ChatsIn(state: Phase.Chats, model: AppModel<
     )
     val open = state.open
     // The settings show the last chat opened, as it was; nothing is read for them.
-    val held = remember { arrayOfNulls<Conversation>(1) }
-    if (open != null) held[0] = open
+    if (open != null) model.lastOpen = open
     fun conversationActions(back: (() -> Unit)?) = ConversationActions(
         back = back,
         send = model::send,
@@ -405,7 +404,7 @@ private fun BoxWithConstraintsScope.ChatsIn(state: Phase.Chats, model: AppModel<
     val me = Me(state.me, state.myPicture, state.myStatus)
     val around = SettingsAround(
         // A chat left or removed meanwhile is not shown any more.
-        me, held[0]?.takeIf { l -> state.contacts.any { it.id == l.contact.id } }, state.contacts, state.pictures, verify = { model.showSafetyNumber(it) }, unsigned = unsigned,
+        me, model.lastOpen?.takeIf { l -> state.contacts.any { it.id == l.contact.id } }, state.contacts, state.pictures, verify = { model.showSafetyNumber(it) }, unsigned = unsigned,
     )
     val line = remember { OpenLine() }
     ProtectionSheet(model.protection)
